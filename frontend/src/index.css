@@ -1,0 +1,65 @@
+@import 'tailwindcss';
+
+/* Kaavi red: queue and main actions. Peacock: settled plans and staff. Turmeric: you, and
+   anything that needs your eye. Only ink text goes on turmeric. */
+@theme {
+  --font-sans: 'Anek Tamil Variable', 'Noto Sans Tamil', system-ui, sans-serif;
+  --text-base: 1.125rem;
+  --text-base--line-height: 1.39;
+  --text-sm: 1rem;
+  --text-sm--line-height: 1.32;
+  --text-lg: 1.25rem;
+  --text-lg--line-height: 1.3;
+  --color-ink: #14262b;
+  --color-muted: #46595e;
+  --color-brand: #a93a24;
+  --color-brand-soft: #fbe6df;
+  --color-peacock: #0d4650;
+  --color-turmeric: #f5b52e;
+  --color-page: #eaf2f1;
+  --color-line: #cbd9d8;
+  --color-control: #6f8488;
+  --color-good: #0b6b4c;
+  --color-good-soft: #ddf1e6;
+  --color-warn: #7a4300;
+  --color-warn-soft: #ffebc2;
+  --color-neutral-soft: #dce8e7;
+}
+
+@layer base {
+  html { font-size: 100%; }
+  html[data-large='true'] { font-size: 118.75%; }
+  body { @apply bg-page font-sans text-base text-ink; font-weight: 500; }
+  h1 { @apply text-[2.125rem] leading-[1.06] font-extrabold text-balance; font-stretch: 90%; }
+  h2 { @apply text-[1.3125rem] leading-[1.24]; font-weight: 750; }
+  strong { font-weight: 700; }
+  /* Tamil letters need more height and no tightening */
+  :lang(ta) { letter-spacing: 0; }
+  :lang(ta) h1, h1:lang(ta) { line-height: 1.25; font-size: 1.75rem; }
+  :lang(ta) h2, h2:lang(ta) { line-height: 1.4; }
+  p:lang(ta), :lang(ta) p, :lang(ta) span { line-height: 1.5; }
+  button:not(:disabled) { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--color-ink); outline-offset: 3px; box-shadow: 0 0 0 3px #fff; }
+  input[type='checkbox'], input[type='radio'] { @apply m-0 size-6 flex-none accent-brand; }
+}
+
+@utility field {
+  @apply box-border min-h-14 w-full rounded-xl border-[1.5px] border-control bg-white px-4 py-3 font-medium text-ink;
+}
+
+/* The dotted hem under each colour field */
+@utility hem {
+  height: 14px;
+  background: radial-gradient(circle, var(--color-page) 4px, transparent 4.6px) 0 0 / 19.5px 14px;
+}
+
+/* The app's one motion: the line draws once. The finished line carries the meaning. */
+.kolam-line > * { stroke-dasharray: 1; animation: draw 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* Long Tamil words must wrap inside narrow cards at large text sizes. */
+body { overflow-wrap: break-word; }

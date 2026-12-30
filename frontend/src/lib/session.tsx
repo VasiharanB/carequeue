@@ -1,0 +1,150 @@
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { ApiError, call, getToken, setToken, type Area } from './api'
+import type { User } from './types'
+
+interface Session {
+  area: Area
+  user: User | null
+  setUser: (user: User) => void
+  signIn: (path: 'auth/login' | 'auth/register', body: unknown) => Promise<void>
+  signOut: () => void
+  /** Goes up each time the server says something changed. */
+  version: number
+  online: boolean
+  api: <T>(method: string, path: string, body?: unknown) => Promise<T>
+}
+
+const Context = createContext<Session | null>(null)
+
+export function useSession() {
+  const session = useContext(Context)
+  if (!session) throw new Error('useSession needs a SessionProvider')
+  return session
+}
+
+const REFRESH_MS = 30_000
+
+export function SessionProvider({ area, children }: { area: Area; children: ReactNode }) {
+  const [user, setUser] = useState<User | null>(null)
+  const [ready, setReady] = useState(() => !getToken(area))
+  const [version, setVersion] = useState(0)
+  const [online, setOnline] = useState(true)
+  const api = useCallback(
+    <T,>(method: string, path: string, body?: unknown) => call<T>(area, method, path, body),
+    [area],
+  )
+
+  useEffect(() => {
+    if (getToken(area))
+      api<User>('GET', 'me')
+        .then(setUser)
+        .catch(() => {})
+        .finally(() => setReady(true))
+    const out = (event: Event) => (event as CustomEvent).detail === area && setUser(null)
+    window.addEventListener('carequeue:signed-out', out)
+    return () => window.removeEventListener('carequeue:signed-out', out)
+  }, [area, api])
+
+  // Live updates. The socket only says "changed"; the page then asks the API.
+  const userId = user?.id
+  useEffect(() => {
+    if (!userId) return
+    let socket: WebSocket
+    let retry: ReturnType<typeof setTimeout>
+    let wait = 1000
+    let closed = false
+    const bump = () => setVersion((v) => v + 1)
+    const open = () => {
+      socket = new WebSocket(`${location.origin.replace(/^http/, 'ws')}/ws/updates`)
+      socket.onopen = () => socket.send(JSON.stringify({ type: 'auth', token: getToken(area) }))
+      socket.onmessage = (message) => {
+        if (JSON.parse(message.data).type === 'ready') {
+          wait = 1000
+          setOnline(true)
+        }
+        bump() // Also after reconnecting, to catch anything missed.
+      }
+      socket.onclose = () => {
+        if (closed) return
+        setOnline(false)
+        retry = setTimeout(open, wait)
+        wait = Math.min(wait * 2, 15_000)
+      }
+    }
+    open()
+    const refresh = setInterval(bump, REFRESH_MS) // Estimates move with the clock.
+    return () => {
+      closed = true
+      clearTimeout(retry)
+      clearInterval(refresh)
+      socket.close()
+    }
+  }, [userId, area])
+
+  const signIn: Session['signIn'] = async (path, body) => {
+    const reply = await api<{ token: string; user: User }>('POST', path, body)
+    setToken(area, reply.token)
+    setUser(reply.user)
+  }
+  const signOut = () => {
+    api('POST', 'auth/logout').catch(() => {})
+    setToken(area, null)
+    setUser(null)
+  }
+
+  if (!ready) return null
+  return (
+    <Context.Provider value={{ area, user, setUser, signIn, signOut, version, online, api }}>
+      {children}
+    </Context.Provider>
+  )
+}
+
+/** Loads data and keeps it fresh. Old data stays on screen while new data loads. */
+export function useLoad<T>(path: string | null) {
+  const { api, version } = useSession()
+  const [data, setData] = useState<T | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const latest = useRef(0)
+  const reload = useCallback(() => {
+    if (!path) return
+    const mine = ++latest.current
+    api<T>('GET', path)
+      .then((value) => {
+        if (mine !== latest.current) return // A newer request has replaced this one.
+        setData(value)
+        setError(null)
+      })
+      .catch((e: ApiError) => mine === latest.current && setError(e.code))
+  }, [api, path])
+  useEffect(reload, [reload, version])
+  const replace = useCallback((value: T) => {
+    latest.current++
+    setData(value)
+  }, [])
+  return { data, error, reload, replace }
+}
+
+/** Runs one action at a time and keeps its error code for the page to show. */
+export function useAction() {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const running = useRef(false)
+  const run = async (work: () => Promise<unknown>) => {
+    if (running.current) return false
+    running.current = true
+    setBusy(true)
+    setError(null)
+    try {
+      await work()
+      return true
+    } catch (e) {
+      setError(e instanceof ApiError ? e.code : 'error')
+      return false
+    } finally {
+      running.current = false
+      setBusy(false)
+    }
+  }
+  return { busy, error, run, setError }
+}
