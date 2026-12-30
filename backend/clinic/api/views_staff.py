@@ -283,10 +283,13 @@ class ResolveHelp(StaffView):
 
 class Report(ReceptionOrAdmin):
     def get(self, request):
+        return Response(self.numbers())
+
+    def numbers(self):
         date = clock.today()
         rows, all_waits, clashes = [], [], 0
         for d in self.doctors():
-            clashes += sum(1 for r in present.staff_queue(d, request.user)["rows"] if r["conflicts"])
+            clashes += sum(1 for r in present.staff_queue(d, self.request.user)["rows"] if r["conflicts"])
             entries = QueueEntry.objects.filter(doctor=d, date=date)
             waits = [
                 (e.called_at - e.checked_in_at).total_seconds() / 60 for e in entries if e.called_at
@@ -306,21 +309,19 @@ class Report(ReceptionOrAdmin):
             )
         moves = RescheduleRequest.objects.filter(doctor__in=self.doctors(), created_at__date=date)
         feedback = Feedback.objects.filter(appointment__doctor__in=self.doctors())
-        return Response(
-            {
-                "doctors": rows,
-                "median_wait": round(median(all_waits)) if all_waits else None,
-                "moves_requested": moves.count(),
-                "moves_confirmed": moves.filter(status="confirmed").count(),
-                "help_requests": HelpRequest.objects.filter(
-                    appointment__doctor__in=self.doctors(), created_at__date=date
-                ).count(),
-                "feedback_count": feedback.count(),
-                "feedback_knew_wait": feedback.filter(knew_wait="yes").count(),
-                "comments": [f.comment for f in feedback.exclude(comment="").order_by("-id")[:5]],
-                "clashes": clashes,
-            }
-        )
+        return {
+            "doctors": rows,
+            "median_wait": round(median(all_waits)) if all_waits else None,
+            "moves_requested": moves.count(),
+            "moves_confirmed": moves.filter(status="confirmed").count(),
+            "help_requests": HelpRequest.objects.filter(
+                appointment__doctor__in=self.doctors(), created_at__date=date
+            ).count(),
+            "feedback_count": feedback.count(),
+            "feedback_knew_wait": feedback.filter(knew_wait="yes").count(),
+            "comments": [f.comment for f in feedback.exclude(comment="").order_by("-id")[:5]],
+            "clashes": clashes,
+        }
 
 
 class AdminView(StaffView):

@@ -61,5 +61,20 @@
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
+/* The website layout, from 1024 px. Phones keep the sizes above. */
+@media (width >= 64rem) {
+  .patient h1 { font-size: clamp(2.1rem, 3.7vw, 3.6rem) !important; font-stretch: 88%; line-height: 1.04 !important; }
+  .patient h1.big-title { font-size: clamp(2.7rem, 5.4vw, 5.2rem) !important; }
+  .patient h2 { font-size: 1.6rem; }
+  .patient:lang(ta) h1, .patient h1:lang(ta) { font-size: clamp(1.8rem, 2.7vw, 2.6rem) !important; line-height: 1.3 !important; }
+  .patient:lang(ta) h1.big-title { font-size: clamp(2.2rem, 3.7vw, 3.5rem) !important; }
+  .patient:lang(ta) h2 { font-size: 1.4rem; }
+}
+
+/* Main buttons inside a colour field. Kaavi on kaavi would vanish, so they turn gold there. */
+.on-dark .look-primary:not(:disabled) { background: var(--color-turmeric); color: var(--color-ink); }
+.on-dark .look-primary:not(:disabled):hover { background: #ffc850; }
+.on-field .look-quiet { color: inherit; }
+
 /* Long Tamil words must wrap inside narrow cards at large text sizes. */
 body { overflow-wrap: break-word; }

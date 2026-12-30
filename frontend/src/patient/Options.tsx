@@ -5,6 +5,8 @@ import { useAction, useLoad, useSession } from '../lib/session'
 import { clockRange, clockTime, dayName } from '../lib/time'
 import type { LaterSlot, Option, Visit } from '../lib/types'
 import { Button, Card, Chip, DayStrip, doctorLane, ErrorNote, FitChip, LinkButton } from '../ui'
+import { HomeStage, QueueStage } from '../ui/Stage'
+import { Explain } from './Explain'
 import { Screen } from './PatientApp'
 import { clashText, doctorAndRoom, labelled, limitsOf, named, otherLanes, when } from './words'
 
@@ -26,15 +28,23 @@ export function Options() {
     go(home)
   })
   const checkedIn = visit.status === 'checked_in'
+  const shown = options.data.filter((o) =>
+    o.kind === 'later_slot' ? !visit.move?.status.startsWith('waiting') : o.kind !== 'ask_reception' || !visit.help)
   const test = visit.commitments.find((c) => c.order_rule !== 'after_consult')
 
   return (
-    <Screen title={t('options.bar')} back={home} field="turmeric" hero={
+    <Screen title={t('options.bar')} back={home} field="turmeric" art={checkedIn
+      ? <QueueStage mode={visit.delay ? 'delay' : 'queue'} ahead={visit.estimate?.ahead ?? 0} token={visit.token}
+          sign={t('room', { room: visit.doctor.room })} minutes={visit.delay?.minutes} />
+      : <HomeStage sign={named(visit.doctor)} />} hero={
       <><h1>{t('options.title')}</h1><p>{t('options.intro', { time: clockTime(visit.now) })}</p></>
     }>
       <ErrorNote code={error ?? options.error} />
       {!options.data.length && <p>{t('options.closed')}</p>}
-      {options.data.map((o) => {
+      {options.data.length > 0 && <Explain visit={visit} options={options.data} />}
+      {/* Equal cards on wide screens, one below another on a phone */}
+      <div className={`contents lg:grid lg:gap-6 ${shown.length === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-2'}`}>
+      {shown.map((o) => {
         if (o.kind === 'stay' || o.kind === 'wait_elsewhere') {
           const stay = o.kind === 'stay'
           return (
@@ -45,21 +55,22 @@ export function Options() {
               {o.estimate && stay && <DayStrip lanes={[doctorLane(named(visit.doctor), o.estimate), ...otherLanes(visit)]} limits={limitsOf(visit)} />}
               {stay && o.conflicts?.map((c) => <p key={c.kind + c.time}>{clashText(c)}</p>)}
               {o.return_by && <p>{t('options.waitText', { time: clockTime(o.return_by) })}</p>}
-              <Button look="secondary" disabled={busy}
+              <Button look="secondary" disabled={busy} className="lg:mt-auto"
                 onClick={() => choose(checkedIn ? 'waiting' : null, { stepped_out: !stay })}>{t('options.choose')}</Button>
             </Card>
           )
         }
-        if (o.kind === 'later_slot') return <Later key={o.kind} slots={o.slots ?? []} open={!visit.move?.status.startsWith('waiting')} />
-        return !visit.help && (
+        if (o.kind === 'later_slot') return <Later key={o.kind} slots={o.slots ?? []} />
+        return (
           <Card key={o.kind} className="border-[1.5px] border-line">
             <h2 className="!text-2xl">{t('options.help')}</h2>
             <Chip>{t('options.staff')}</Chip>
             <p>{t('options.helpText')} {test && t('options.helpTest', { name: labelled(test) })}</p>
-            <Button look="secondary" disabled={busy} onClick={() => choose('help', { topic: 'coordinate' })}>{t('options.ask')}</Button>
+            <Button look="secondary" disabled={busy} className="lg:mt-auto" onClick={() => choose('help', { topic: 'coordinate' })}>{t('options.ask')}</Button>
           </Card>
         )
       })}
+      </div>
       <p className="text-sm text-muted">{t('options.worse')}</p>
     </Screen>
   )
@@ -73,11 +84,10 @@ function Finish({ low, high }: { low: string; high: string }) {
 }
 
 /** Times that fit the patient's day come first. One button opens the rest, in time order. */
-function Later({ slots, open }: { slots: LaterSlot[]; open: boolean }) {
+function Later({ slots }: { slots: LaterSlot[] }) {
   const { t } = useTranslation()
   const go = useNavigate()
   const [all, setAll] = useState(false)
-  if (!open) return null
   const fits = slots.filter((s) => s.same_day && !s.conflicts.length)
   const list = all ? slots : (fits.length ? fits : slots).slice(0, 3)
   const days = [...new Set(list.map((s) => s.date))]
@@ -100,7 +110,7 @@ function Later({ slots, open }: { slots: LaterSlot[]; open: boolean }) {
           ))}
         </div>
       ))}
-      {!all && list.length < slots.length && <Button look="secondary" onClick={() => setAll(true)}>{t('options.more')}</Button>}
+      {!all && list.length < slots.length && <Button look="secondary" className="lg:mt-auto" onClick={() => setAll(true)}>{t('options.more')}</Button>}
     </Card>
   )
 }

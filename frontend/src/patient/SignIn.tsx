@@ -4,7 +4,10 @@ import i18n from '../lib/i18n'
 import { DEMO_PASSWORD, useConfig } from '../lib/config'
 import { useAction, useSession } from '../lib/session'
 import { Button, Card, ErrorNote } from '../ui'
+import { useWide } from '../lib/wide'
+import { HomeStage } from '../ui/Stage'
 import { Screen, Welcome } from './PatientApp'
+import { named } from './words'
 
 export function SignIn() {
   const { t } = useTranslation()
@@ -12,6 +15,15 @@ export function SignIn() {
   const config = useConfig()
   const { busy, error, run, setError } = useAction()
   const [creating, setCreating] = useState(false)
+  const wide = useWide()
+  const demo = config?.demo && (
+    <>
+      <Button disabled={busy} onClick={() => run(() => signIn('auth/login', { username: 'patient', password: DEMO_PASSWORD }))}>
+        {t('signIn.demo', { name: 'Kavya S.' })}
+      </Button>
+      <p className={wide ? 'text-sm' : 'text-sm text-muted'}>{t('signIn.demoNote')}</p>
+    </>
+  )
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -26,15 +38,9 @@ export function SignIn() {
   }
 
   return (
-    <Screen title="CareQueue" field="peacock" hero={<Welcome text={t('signIn.intro')} />}>
-      {config?.demo && (
-        <Card>
-          <Button disabled={busy} onClick={() => run(() => signIn('auth/login', { username: 'patient', password: DEMO_PASSWORD }))}>
-            {t('signIn.demo', { name: 'Kavya S.' })}
-          </Button>
-          <p className="text-sm text-muted">{t('signIn.demoNote')}</p>
-        </Card>
-      )}
+    <Screen title="CareQueue" field="peacock" narrow hero={<><Welcome text={t('signIn.intro')} />{wide && demo}</>}
+      art={config && <HomeStage sign={config.hospital ? named(config.hospital) : 'CareQueue'} />}>
+      {demo && !wide && <Card>{demo}</Card>}
       <Card>
         <form onSubmit={submit} className="flex flex-col gap-4">
           {creating && (

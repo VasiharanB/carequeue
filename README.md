@@ -59,6 +59,8 @@ backend/clinic/services/booking.py   Booking and safe rescheduling
 backend/clinic/services/queue.py     Queue, delays, clinical priority
 backend/clinic/services/coordinate.py  "Can the test go first?"
 backend/clinic/api/                  What each role may see and do
+backend/clinic/services/ai/          Optional Gemini help, its checks and local wording
+backend/practice_ai.py               Stand-in for rehearsing without a key
 frontend/src/patient/                Patient app (English and Tamil)
 frontend/src/staff/                  Staff app (English)
 ```
@@ -70,9 +72,51 @@ Decisions worth knowing:
 - **Double booking is refused by the database**, not only by the code.
 - **Live messages carry no patient data.** They only say "something changed".
   The app then asks the API, which checks what that person may see.
-- **Estimates are plain arithmetic, shown as a range.** No AI decides anything.
+- **Estimates are plain arithmetic, shown as a range.** AI may explain them. It never sets them.
 - **Reception cannot set medical priority** or answer for a doctor. Only a doctor
   given that permission can, and each decision is logged by token, without names.
+
+## Optional AI help
+
+AI is **off** until you turn it on, and the whole demo works without it.
+
+1. Copy `.env.example` to `.env`.
+2. Put your own key from [Google AI Studio](https://aistudio.google.com/apikey)
+   after `GEMINI_API_KEY=`, and set `AI_ENABLED=true`.
+3. Run `docker compose up --build` again.
+
+To check the key with one small call, using made-up data:
+
+```
+docker compose exec app python manage.py ai_check
+```
+
+Never put the key in the code, a chat or a screenshot. To turn AI off, set
+`AI_ENABLED=false` and start again.
+
+To rehearse with no key and no internet, use the practice stand-in. It is not
+Gemini, and the app says so on every answer:
+
+```
+docker compose -f docker-compose.yml -f docker-compose.practice.yml up --build
+```
+
+| Feature | Where | What leaves the server |
+| --- | --- | --- |
+| Explain my options | Patient, options page | Option types, statement names, the chosen focus, language |
+| Draft a delay notice | Staff, delay page | The word for the tone, such as "calm" |
+| Ask CareQueue | Patient, **Ask** at the top | The question, only if every word is on an approved list |
+| Speak or listen | Patient, inside Ask CareQueue | Nothing extra. The browser turns speech into text first |
+| Themes in feedback | Admin, **Overview** | Comments a person has read, without names or IDs |
+| Explain today's numbers | Admin, **Overview** | Hospital totals for today, without doctor names |
+
+Django keeps every time, name, choice and decision. It checks each reply against
+its own facts and uses local wording if the reply is missing, late or wrong. AI
+help cannot book, move, cancel, send or approve anything. **What did the AI see?**
+under each answer shows exactly what was sent. Use fictional data only.
+
+More: [AI report](docs/AI_IMPLEMENTATION_REPORT.md),
+[Gemini setup](docs/GEMINI_SETUP.md), [Windows guide](docs/RUN_ON_WINDOWS.md).
 
 ## Tests
 
@@ -83,8 +127,11 @@ cd backend && DEBUG=true python manage.py test
 cd frontend && npm run build
 ```
 
-`e2e/story.mjs` plays the whole demo in a real browser. Start the demo, install
-Chrome, set `CHROME` to its path, and run `node e2e/story.mjs`.
+`e2e/story.mjs` plays the whole demo in a real browser, and `e2e/ai.mjs` plays the
+AI help. Start the demo, install Chrome, set `CHROME` to its path, and run
+`node e2e/story.mjs`. For `ai.mjs`, set `AI_REQUESTS_PER_MINUTE=60` and use the
+practice stand-in, or set `EXPECT=local` to check every screen with AI off. `e2e/desktop.mjs` checks the website
+layout and the 3D pictures. All three scripts reset the demo data.
 
 ## Work on the code
 
@@ -115,13 +162,32 @@ patients, larger text, and messages read aloud where the phone has a voice.
 - Alerts reach the phone only while the app is open. There is no SMS or push.
 - The Tamil wording has not been checked by a Tamil speaker.
 - The staff app is in English only.
-- Delay messages use fixed templates. Gemini is not connected.
-- No voice input, and no Android package (Capacitor).
+- The Gemini code has not been run with a real key yet. It was tested with a fake
+  provider and with the practice stand-in.
+- No Android package (Capacitor). Voice input depends on the browser and has not
+  been tried on real phones.
 - No password reset or phone number check.
 - Admins can switch accounts on and off, but cannot add doctors or departments on screen.
 - No user research, usability test or load test has been run.
 
 Real use would need privacy, security, clinical and regulatory review first.
+
+## The website and the 3D pictures
+
+The patient pages are one app with two layouts. Below 1024 pixels it is a phone app. From
+1024 pixels it is a website with a menu, side by side columns and a 3D picture.
+
+![The queue on a computer](docs/images/website-my-turn.png)
+
+- The 3D clinic is drawn in code with Three.js (`frontend/src/ui/kolamScene.ts`). There are
+  no model files. It follows the real queue: when someone is called, everyone moves up.
+- It loads after the words, only on pages that show it (about 136 kB compressed).
+- The flat drawing stays if the browser has no WebGL or asks to save data, or if the patient
+  turns off **3D pictures** in **Settings**. People who ask for less motion get a still picture.
+- The count, room and token are always in text too.
+- On a phone, only **My turn** shows the 3D picture.
+- Checked in Chrome only, with software drawing. Speed on real phones, Safari and Firefox
+  has not been checked.
 
 ## The look
 

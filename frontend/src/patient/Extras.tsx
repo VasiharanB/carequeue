@@ -8,7 +8,9 @@ import { useAction, useLoad, useSession } from '../lib/session'
 import { today } from '../lib/time'
 import type { VisitBrief } from '../lib/types'
 import { Button, Card, ErrorNote, LinkButton, Note, Radios } from '../ui'
-import { diamond, Kolam } from '../ui/Kolam'
+import { Kolam } from '../ui/Kolam'
+import { diamond } from '../ui/kolamLines'
+import { prefersFlat, setFlat } from '../ui/Kolam3D'
 import { Screen } from './PatientApp'
 import { doctorAndRoom, named, when } from './words'
 
@@ -69,10 +71,10 @@ export function Feedback() {
   const [sent, setSent] = useState(false)
   if (sent)
     return (
-      <main className="mx-auto flex min-h-dvh max-w-[480px] flex-col gap-7 bg-peacock px-6 py-8 text-white">
+      <main className="mx-auto flex min-h-dvh max-w-[480px] flex-col gap-7 bg-peacock px-6 py-8 text-white lg:max-w-none lg:items-center lg:pb-20">
         <div role="status" className="flex flex-1 flex-col justify-center gap-7">
           <Kolam points={diamond(3)} gap={66} dot="var(--color-turmeric)" dotSize={7} />
-          <div><h1 className="!text-[2.625rem] !leading-[1.03]">{t('feedback.thanks')}</h1><p className="pt-2">{t('feedback.thanksText')}</p></div>
+          <div><h1 className="max-lg:!text-[2.625rem] max-lg:!leading-[1.03]">{t('feedback.thanks')}</h1><p className="pt-2">{t('feedback.thanksText')}</p></div>
         </div>
         <LinkButton look="secondary" to="/">{t('done.home')}</LinkButton>
       </main>
@@ -111,6 +113,7 @@ export function Settings() {
   const { api, setUser, signOut } = useSession()
   const prefs = usePrefs()
   const [voiceNote, setVoiceNote] = useState('')
+  const [solid, setSolid] = useState(!prefersFlat())
   const change = (language: 'en' | 'ta') => {
     setLanguage(language)
     api<never>('PATCH', 'me', { language }).then(setUser).catch(() => {})
@@ -145,6 +148,10 @@ export function Settings() {
         {toggle('voice', t('settings.voice'), t('settings.voiceText'))}
         {voiceNote && <p role="status" className="text-sm font-bold">{voiceNote}</p>}
         {toggle('vibrate', t('settings.vibrate'), t('settings.vibrateText'))}
+        <label className="flex min-h-16 items-center gap-4">
+          <span className="flex-1"><strong>{t('settings.solid')}</strong><br /><span className="text-sm text-muted">{t('settings.solidText')}</span></span>
+          <input type="checkbox" checked={solid} onChange={(e) => { setSolid(e.target.checked); setFlat(!e.target.checked) }} />
+        </label>
       </Card>
       <Button look="secondary" onClick={signOut}>{t('signOut')}</Button>
     </Screen>

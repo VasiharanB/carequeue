@@ -17,6 +17,17 @@ DEBUG = flag("DEBUG", "false")
 DEMO_MODE = flag("DEMO_MODE", "false")
 TESTING = "test" in sys.argv
 
+# Optional help from Gemini. Off by default, and only ever used in demo mode.
+AI_ENABLED = flag("AI_ENABLED", "false")
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.1-flash-lite").strip()
+AI_TIMEOUT_MS = int(os.environ.get("AI_TIMEOUT_MS") or 6500)
+AI_REQUESTS_PER_MINUTE = int(os.environ.get("AI_REQUESTS_PER_MINUTE") or 8)
+# Set only to use the practice stand-in (practice_ai.py). Replies are then marked as simulated.
+GEMINI_BASE_URL = os.environ.get("GEMINI_BASE_URL", "").strip()
+if TESTING:
+    AI_ENABLED, GEMINI_API_KEY, GEMINI_BASE_URL = False, "", ""
+
 SECRET_KEY = os.environ.get("SECRET_KEY", "")
 if not SECRET_KEY:
     if not (DEBUG or TESTING):
@@ -91,6 +102,17 @@ REST_FRAMEWORK = {
     "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
     "DEFAULT_THROTTLE_RATES": {"login": "1000/min" if TESTING else "20/min"},
     "EXCEPTION_HANDLER": "clinic.api.errors.handler",
+}
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "loggers": {
+        "clinic.ai": {"handlers": ["console"], "level": "WARNING" if TESTING else "INFO", "propagate": False},
+        # These libraries can log request details, so they stay quiet.
+        **{name: {"level": "CRITICAL", "propagate": False} for name in ("google_genai", "httpx", "httpx2", "httpcore", "httpcore2")},
+    },
 }
 
 LANGUAGE_CODE = "en"

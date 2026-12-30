@@ -52,7 +52,7 @@ try {
   step('reception sees the check-in without a refresh')
 
   await follow(desk, 'Write a delay notice')
-  await see(desk, 'Suggested wording')
+  await see(desk, 'Standard wording')
   if (await desk.getByRole('button', { name: /Approve and send/ }).isEnabled()) throw Error('sent without approval')
   await desk.getByRole('checkbox').check()
   await snap(desk, 's02-delay-notice')

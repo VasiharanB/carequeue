@@ -28,13 +28,14 @@ export const usePrefs = () =>
   useSyncExternalStore((l) => (listeners.add(l), () => listeners.delete(l)), () => prefs)
 
 /** Speaks only when this phone has a voice for the language. */
-export function speak(text: string, language: string) {
+export function speak(text: string, language: string, onEnd?: () => void) {
   if (!('speechSynthesis' in window)) return false
   const voice = speechSynthesis.getVoices().find((v) => v.lang.toLowerCase().startsWith(language))
   if (!voice) return false
   const words = new SpeechSynthesisUtterance(text)
   words.voice = voice
   words.lang = voice.lang
+  if (onEnd) words.onend = words.onerror = onEnd
   speechSynthesis.cancel()
   speechSynthesis.speak(words)
   return true

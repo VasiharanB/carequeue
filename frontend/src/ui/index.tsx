@@ -24,9 +24,9 @@ export const Icon = ({ name, size = 24 }: { name: IconName; size?: number }) => 
 
 const base = 'inline-flex items-center justify-center text-center font-bold leading-tight disabled:cursor-not-allowed'
 const looks = {
-  primary: 'bg-brand text-white hover:bg-[#8f2f1c] disabled:bg-neutral-soft disabled:text-muted',
+  primary: 'look-primary bg-brand text-white hover:bg-[#8f2f1c] disabled:bg-neutral-soft disabled:text-muted',
   secondary: 'border-[1.5px] border-control bg-white text-ink hover:bg-neutral-soft disabled:text-muted',
-  quiet: 'text-brand underline underline-offset-4 disabled:text-muted',
+  quiet: 'look-quiet text-brand underline underline-offset-4 disabled:text-muted',
 }
 const sizes = { phone: 'min-h-14 rounded-[28px] px-5 py-3 text-[1.1875rem]', desk: 'min-h-12 rounded-3xl px-[22px] py-2.5' }
 type Look = { look?: keyof typeof looks; size?: keyof typeof sizes }
@@ -41,7 +41,7 @@ export const LinkButton = ({ look = 'primary', size = 'phone', className = '', t
 )
 
 export const Card = ({ children, className = '' }: { children: ReactNode; className?: string }) => (
-  <section className={`flex flex-col gap-3 rounded-[20px] bg-white p-5 ${className}`}>{children}</section>
+  <section className={`flex flex-col gap-3 rounded-[20px] bg-white p-5 lg:rounded-3xl lg:p-7 lg:shadow-[0_1px_2px_#14262b14,0_14px_34px_-14px_#14262b40] ${className}`}>{children}</section>
 )
 
 const tones = {

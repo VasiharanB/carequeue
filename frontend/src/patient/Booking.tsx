@@ -6,10 +6,13 @@ import { addDays, clockTime, dayName, today } from '../lib/time'
 import type { Doctor, TimeBudget, Visit, VisitBrief } from '../lib/types'
 import { Button, Card, Chip, ErrorNote, Icon, LinkButton, Note, type Tone } from '../ui'
 import { useConfig } from '../lib/config'
+import { Kolam } from '../ui/Kolam'
+import { diamond } from '../ui/kolamLines'
+import { HomeStage } from '../ui/Stage'
 import { Screen, Welcome } from './PatientApp'
 import { doctorAndRoom, labelled, named, when } from './words'
 
-const row = 'flex min-h-[72px] items-center gap-3 rounded-2xl bg-white py-3.5 pr-4 pl-5'
+const row = 'flex min-h-[72px] items-center gap-3 rounded-2xl bg-white py-3.5 pr-4 pl-5 lg:transition-shadow lg:hover:shadow-[0_14px_34px_-14px_#14262b66]'
 
 function VisitRow({ visit }: { visit: VisitBrief }) {
   const { t } = useTranslation()
@@ -32,8 +35,20 @@ const drawings: [RegExp, ReactNode][] = [
   [/eye/i, <g key="e"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" /><circle cx="12" cy="12" r="3" /></g>],
   [/./, <g key="s"><path d="M6 4v5a4 4 0 008 0V4M10 13v2a4.5 4.5 0 009 0v-2" /><circle cx="19" cy="11" r="2" /></g>],
 ]
+const deptTone = (index: number) => ['bg-brand-soft text-brand', 'bg-neutral-soft text-peacock', 'bg-warn-soft text-warn'][index % 3]
+
+/** The picture on a department card, on wide screens. */
+const DepartmentArt = ({ name, index }: { name: string; index: number }) => (
+  <div aria-hidden="true" className={`relative hidden h-40 place-items-center overflow-hidden rounded-2xl lg:grid ${deptTone(index)}`}>
+    <Kolam points={diamond(3)} gap={52} width={3} dotSize={4} line="currentColor" dot="currentColor" className="absolute -right-12 -bottom-28 opacity-35" />
+    <svg width="76" height="76" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      {drawings.find(([pattern]) => pattern.test(name))?.[1]}
+    </svg>
+  </div>
+)
+
 function DepartmentIcon({ name, index }: { name: string; index: number }) {
-  const tone = ['bg-brand-soft text-brand', 'bg-neutral-soft text-peacock', 'bg-warn-soft text-warn'][index % 3]
+  const tone = deptTone(index)
   return (
     <span aria-hidden="true" className={`flex size-[52px] flex-none items-center justify-center rounded-full ${tone}`}>
       <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -52,21 +67,24 @@ export function Home() {
   const past = visits.data?.filter((v) => !active.includes(v)) ?? []
   const departments = [...new Map(doctors.data?.map((d) => [d.department.id, d.department])).values()]
   return (
-    <Screen title="CareQueue" field="peacock" hero={<Welcome text={user && named(user.hospital)} />}>
+    <Screen title="CareQueue" field="peacock" hero={<Welcome text={user && named(user.hospital)} />}
+      art={user && <HomeStage sign={named(user.hospital)} />}>
       {active.length > 0 && (
         <section className="flex flex-col gap-3">
           <h2>{t('home.yourVisits')}</h2>
-          {active.map((v) => <VisitRow key={v.id} visit={v} />)}
+          <div className="flex flex-col gap-3 lg:grid lg:grid-cols-2 lg:gap-6">{active.map((v) => <VisitRow key={v.id} visit={v} />)}</div>
         </section>
       )}
       <h2>{t('home.title')}</h2>
       <ErrorNote code={doctors.error ?? visits.error} />
+      <div className="contents lg:grid lg:grid-cols-3 lg:items-start lg:gap-6">
       {departments.map((dept, i) => (
-        <section key={dept.id} className="flex flex-col gap-3">
-          <h3 className="font-bold text-muted">{named(dept)}</h3>
+        <section key={dept.id} className="flex flex-col gap-3 lg:rounded-3xl lg:bg-white lg:p-4 lg:shadow-[0_1px_2px_#14262b14,0_14px_34px_-14px_#14262b40]">
+          <DepartmentArt name={dept.name} index={i} />
+          <h3 className="font-bold text-muted lg:px-2 lg:text-xl lg:text-ink">{named(dept)}</h3>
           {doctors.data?.filter((d) => d.department.id === dept.id).map((d) => (
-            <Link key={d.id} to={`/book/${d.id}`} className={row}>
-              <DepartmentIcon name={dept.name} index={i} />
+            <Link key={d.id} to={`/book/${d.id}`} className={`${row} lg:bg-page lg:hover:bg-neutral-soft lg:hover:shadow-none`}>
+              <span className="contents lg:hidden"><DepartmentIcon name={dept.name} index={i} /></span>
               <div className="flex-1">
                 <strong className="text-lg">{named(d)}</strong>
                 <p className="text-sm text-muted">{t('room', { room: d.room })}{!d.is_available && `. ${t('home.away')}`}</p>
@@ -76,6 +94,7 @@ export function Home() {
           ))}
         </section>
       ))}
+      </div>
       <Note icon="person" title={t('home.helpTitle')}>{t('home.help')}</Note>
       {past.length > 0 && (
         <section className="flex flex-col gap-3">
@@ -83,7 +102,7 @@ export function Home() {
           {past.slice(0, 5).map((v) => <VisitRow key={v.id} visit={v} />)}
         </section>
       )}
-      <div className="border-t border-line pt-2 text-center">
+      <div className="border-t border-line pt-2 text-center lg:hidden">
         <LinkButton to="/settings" look="quiet">{t('home.settings')}</LinkButton>
       </div>
     </Screen>
@@ -100,7 +119,7 @@ function DaySlots({ doctorId, date, chosen, onChoose }: {
     <section className="flex flex-col gap-3">
       <h2>{dayName(date)}</h2>
       {!data.some((s) => s.free) && <p className="text-muted">{t('time.none')}</p>}
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-3 gap-3 lg:grid-cols-5">
         {data.filter((s, i) => s.free || i < 6).map(({ slot, free }) => {
           const on = chosen === `${date} ${slot}`
           return (

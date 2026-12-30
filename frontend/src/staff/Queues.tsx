@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useAi } from '../lib/ai'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { useAction, useLoad, useSession } from '../lib/session'
 import { clockRange, clockTime } from '../lib/time'
@@ -6,6 +7,7 @@ import type { Overview, QueueRow, StaffHelp, StaffQueue } from '../lib/types'
 import { Button, Chip, LinkButton, Radios } from '../ui'
 import { TokenKolam } from '../ui/Kolam'
 import { Columns, Page, Panel, Problem } from './StaffApp'
+import { AiSource } from './AiSource'
 import { draftDelay, limitText } from './words'
 
 type Act = (method: string, path: string, body?: unknown) => Promise<boolean>
@@ -266,11 +268,24 @@ export function DelayNotice() {
   const [reason, setReason] = useState('called_away')
   const [text, setText] = useState<{ en: string; ta: string } | null>(null)
   const [approved, setApproved] = useState(false)
+  const [byAi, setByAi] = useState(false)
+  // A draft belongs to these exact choices and words. If any change, a late draft is dropped.
+  const ai = useAi<{ message_en: string; message_ta: string }>(JSON.stringify([doctorId, minutes, reason, text]))
   if (!queue) return null
   const words = text ?? draftDelay(queue.doctor, minutes, reason)
+  const drafted = ai.reply && ai.reply.source !== 'local' ? ai.reply : null
   // Any change to the message needs a fresh read and approval.
-  const redraft = (change: () => void) => { change(); setText(null); setApproved(false) }
+  const redraft = (change: () => void) => { change(); setText(null); setByAi(false); setApproved(false) }
   const edit = (part: Partial<typeof words>) => { setText({ ...words, ...part }); setApproved(false) }
+  const draft = () => { setApproved(false); ai.ask(`staff/doctors/${doctorId}/delay/draft`, { minutes, reason }) }
+  // The draft waits beside the message, so nothing the person wrote is replaced without their say.
+  const use = () => {
+    if (!drafted) return
+    ai.clear() // It has been used, not outdated.
+    setText({ en: drafted.data.message_en, ta: drafted.data.message_ta })
+    setByAi(true)
+    setApproved(false)
+  }
   const clashes = queue.rows.filter((r) => r.state === 'waiting' && r.conflicts.length)
   const noApp = queue.rows.filter((r) => r.state === 'waiting' && !r.has_app)
   const send = () => run(async () => {
@@ -294,7 +309,27 @@ export function DelayNotice() {
                 </select></label>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3"><h2>Message</h2>
-              <Chip tone={approved ? 'good' : 'brand'}>{approved ? 'Checked by you' : text ? 'Edited, not checked yet' : 'Suggested wording, not checked yet'}</Chip></div>
+              <Chip tone={approved ? 'good' : 'brand'}>{approved ? 'Checked by you' : byAi ? 'AI draft, not checked yet' : text ? 'Edited, not checked yet' : 'Standard wording, not checked yet'}</Chip></div>
+            <div className="flex flex-wrap gap-3">
+              <Button size="desk" look="secondary" disabled={ai.busy} onClick={draft}>{ai.busy ? 'Drafting' : drafted || byAi ? 'Regenerate' : 'Draft with Gemini'}</Button>
+              {text && <Button size="desk" look="secondary" onClick={() => redraft(() => {})}>Use standard wording</Button>}
+            </div>
+            <Problem code={ai.error} />
+            <div role="status" className="empty:hidden">
+              {ai.reply?.source === 'local' && <AiSource reply={ai.reply} fallback="Your message is unchanged." />}
+              {ai.outdated && !byAi && <p className="text-warn">You changed the notice, so the draft was dropped. Draft again if you want one.</p>}
+              {drafted && (
+                <div className="flex flex-col gap-3 rounded-2xl border-[1.5px] border-peacock p-4">
+                  <h3 className="font-bold">Draft to compare</h3>
+                  <p>{drafted.data.message_en}</p><p lang="ta">{drafted.data.message_ta}</p>
+                  <div className="flex flex-wrap gap-3">
+                    <Button size="desk" look="secondary" onClick={use}>Use this draft</Button>
+                    <Button size="desk" look="quiet" onClick={ai.clear}>Discard</Button>
+                  </div>
+                  <AiSource reply={drafted} />
+                </div>
+              )}
+            </div>
             <label className="flex flex-col gap-2 font-bold">English
               <textarea rows={3} maxLength={300} className="field" value={words.en} onChange={(e) => edit({ en: e.target.value })} /></label>
             <label className="flex flex-col gap-2 font-bold"><span lang="ta">தமிழ் (Tamil)</span>

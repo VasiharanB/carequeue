@@ -21,11 +21,12 @@ export default function Demo() {
       <header className="flex items-center gap-4 border-b border-line bg-white px-6 py-3">
         <h1 className="flex-1 !text-xl">CareQueue demo</h1>
         <span role="status">{error ? 'That did not work. Try again.' : (now ?? config?.now) && `Clinic time ${clockTime((now ?? config?.now)!)}`}</span>
+        <a href="/" target="_blank" rel="noreferrer" className="flex min-h-12 items-center px-2 font-bold text-brand underline underline-offset-4">Patient website</a>
         <Button size="desk" look="secondary" disabled={busy} onClick={() => send('forward')}>10 minutes later</Button>
         <Button size="desk" look="secondary" disabled={busy} onClick={() => send('reset')}>Start the story again</Button>
       </header>
       <div className="flex min-h-0 flex-1 gap-6 bg-neutral-soft p-6">
-        <iframe key={`p${round}`} title="Patient phone" src="/" className="h-full w-[390px] flex-none rounded-[32px] border-8 border-peacock bg-page" />
+        <iframe key={`p${round}`} title="Patient phone" src="/" allow="microphone" className="h-full w-[390px] flex-none rounded-[32px] border-8 border-peacock bg-page" />
         <iframe key={`s${round}`} title="Staff screen" src="/staff" className="h-full min-w-0 flex-1 rounded-2xl border border-line bg-page" />
       </div>
     </main>

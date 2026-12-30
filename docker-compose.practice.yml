@@ -1,0 +1,14 @@
+# Rehearse the AI features with no key and no internet. A stand-in answers, not Gemini,
+# and the app says so:
+#   docker compose -f docker-compose.yml -f docker-compose.practice.yml up --build
+services:
+  practice-ai:
+    build: .
+    command: ["python", "practice_ai.py"]
+  app:
+    depends_on:
+      practice-ai: { condition: service_started }
+    environment:
+      AI_ENABLED: "true"
+      GEMINI_API_KEY: ""
+      GEMINI_BASE_URL: http://practice-ai:9100

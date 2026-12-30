@@ -1,5 +1,6 @@
 from django.urls import path, re_path
 
+from . import views_ai as ai
 from . import views_patient as patient
 from . import views_shared as shared
 from . import views_staff as staff
@@ -27,11 +28,16 @@ urlpatterns = [
     path("my/visits/<int:pk>/help/answer", patient.HelpAnswer.as_view()),
     path("my/visits/<int:pk>/read", patient.ReadNotifications.as_view()),
     path("my/visits/<int:pk>/feedback", patient.GiveFeedback.as_view()),
+    path("my/visits/<int:pk>/recovery/explain", ai.ExplainRecovery.as_view()),
+    path("my/assistant", ai.Assistant.as_view()),
+    path("staff/ai/feedback", ai.FeedbackThemes.as_view()),
+    path("staff/ai/operations", ai.Operations.as_view()),
     path("staff/overview", staff.Overview.as_view()),
     path("staff/doctors/<int:pk>/queue", staff.Queue.as_view()),
     path("staff/doctors/<int:pk>/call-next", staff.CallNext.as_view()),
     path("staff/doctors/<int:pk>/walk-in", staff.WalkIn.as_view()),
     path("staff/doctors/<int:pk>/delay", staff.Delay.as_view()),
+    path("staff/doctors/<int:pk>/delay/draft", ai.DraftDelay.as_view()),
     path("staff/doctors/<int:pk>/availability", staff.Availability.as_view()),
     path("staff/doctors/<int:pk>/visits/<int:visit_id>/check-in", staff.DeskCheckIn.as_view()),
     path("staff/doctors/<int:pk>/visits/<int:visit_id>/offer", staff.Offer.as_view()),

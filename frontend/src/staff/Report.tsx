@@ -1,4 +1,5 @@
-import { useLoad } from '../lib/session'
+import { useLoad, useSession } from '../lib/session'
+import { FeedbackThemes, Numbers } from './Insights'
 import { Page, Panel } from './StaffApp'
 
 interface Data {
@@ -14,6 +15,7 @@ interface Data {
 }
 
 export function Report() {
+  const admin = useSession().user?.role === 'admin'
   const data = useLoad<Data>('staff/report').data
   if (!data) return null
   const worst = Math.max(...data.doctors.map((d) => d.delay_minutes), 1)
@@ -32,6 +34,7 @@ export function Report() {
           </div>
         ))}
       </div>
+      {admin && <Numbers facts={JSON.stringify(data)} />}
       <Panel title="Announced delay by doctor">
         {data.doctors.map((d) => (
           <div key={d.doctor} className="flex items-center gap-3">
@@ -59,6 +62,7 @@ export function Report() {
           : <p>{data.feedback_knew_wait} of {data.feedback_count} knew what was happening the whole time.</p>}
         {data.comments.map((c, i) => <blockquote key={i} className="border-l-4 border-line pl-4">{c}</blockquote>)}
       </Panel>
+      {admin && <FeedbackThemes />}
     </Page>
   )
 }
