@@ -16,6 +16,9 @@ class Hospital(models.Model):
     return_when_ahead = models.PositiveSmallIntegerField(default=1)
     late_grace_minutes = models.PositiveSmallIntegerField(default=15)
     rejoin_after = models.PositiveSmallIntegerField(default=2)
+    # Public demo only: whose practice clinic this is, and when they last used it.
+    demo_space = models.CharField(max_length=32, null=True, unique=True)
+    demo_used_at = models.DateTimeField(null=True)
 
 
 class User(AbstractUser):
@@ -292,4 +295,6 @@ class AuditLog(models.Model):
 class DemoClock(models.Model):
     """Demo mode only: shifts the app's time so the story works at any hour."""
 
+    # Set in the public demo, where every visitor has their own clock.
+    hospital = models.OneToOneField(Hospital, null=True, on_delete=models.CASCADE)
     offset_seconds = models.IntegerField(default=0)

@@ -22,7 +22,7 @@ Press Ctrl+C to stop. `docker compose down -v` also deletes the data.
 | Page | Who it is for |
 | --- | --- |
 | `/demo` | Patient phone and staff screen side by side, for presenting |
-| `/` | Patient app, made for phones |
+| `/` | Patient pages: an app on a phone, a website on a computer |
 | `/staff` | Reception, doctors and admin |
 
 The sign-in pages have one-tap demo buttons. To type a sign-in instead, use
@@ -35,7 +35,7 @@ The demo clinic always starts at 9:48 AM. Kavya has token 15 with Doctor A at
 10:00, a blood test at 11:00, and must leave by noon.
 
 1. **Phone:** continue as Kavya, open the visit, and check in with `CARE24`.
-2. **Staff:** continue as Reception, choose **Write a delay notice**, read both
+2. **Staff:** continue as Reception, choose **Delay notice** under Doctor A, read both
    messages, tick the box and approve.
 3. **Phone:** the delay appears by itself, with the clash marked on the day strip.
    Choose **See my options**, then 11:30 AM, then **Send request**. The old place stays.
@@ -131,7 +131,7 @@ cd frontend && npm run build
 AI help. Start the demo, install Chrome, set `CHROME` to its path, and run
 `node e2e/story.mjs`. For `ai.mjs`, set `AI_REQUESTS_PER_MINUTE=60` and use the
 practice stand-in, or set `EXPECT=local` to check every screen with AI off. `e2e/desktop.mjs` checks the website
-layout and the 3D pictures. All three scripts reset the demo data.
+layout, page widths from 320 to 1440 pixels, and booking. All three scripts reset the demo data.
 
 ## Work on the code
 
@@ -172,32 +172,38 @@ patients, larger text, and messages read aloud where the phone has a voice.
 
 Real use would need privacy, security, clinical and regulatory review first.
 
-## The website and the 3D pictures
+## Put it online
 
-The patient pages are one app with two layouts. Below 1024 pixels it is a phone app. From
-1024 pixels it is a website with a menu, side by side columns and a 3D picture.
-
-![The queue on a computer](docs/images/website-my-turn.png)
-
-- The 3D clinic is drawn in code with Three.js (`frontend/src/ui/kolamScene.ts`). There are
-  no model files. It follows the real queue: when someone is called, everyone moves up.
-- It loads after the words, only on pages that show it (about 136 kB compressed).
-- The flat drawing stays if the browser has no WebGL or asks to save data, or if the patient
-  turns off **3D pictures** in **Settings**. People who ask for less motion get a still picture.
-- The count, room and token are always in text too.
-- On a phone, only **My turn** shows the 3D picture.
-- Checked in Chrome only, with software drawing. Speed on real phones, Safari and Firefox
-  has not been checked.
+[docs/DEPLOY.md](docs/DEPLOY.md) has the steps for a free public demo. `PUBLIC_DEMO=true`
+gives each visitor a made-up clinic of their own, refuses new accounts and keeps Gemini off.
+`e2e/public.mjs` checks this in a browser.
 
 ## The look
 
-The queue is drawn as a kolam, the dot-and-line pattern drawn at doorways in
-Tamil Nadu. Each dot is a person, one line runs around everyone, and the gold
-dot is you. The same information is always written in words too, and the line
-is still when a phone asks for less motion. Anek Tamil sets English and Tamil
-in one typeface.
+A calm hospital look: white cards, one deep teal, and amber only where something needs your
+eye, such as a delay or an overlap. Red is kept for emergencies and clinical priority. The
+type is Figtree, with Noto Sans Tamil for Tamil. It was designed in Figma first, from
+wireframes to a small design system, and then built here.
+
+![My visit on a computer](docs/images/my-visit.png)
+
+- **Queue position:** the room, the people before you, then you. "3 people before you" is
+  always in words too, and nobody is named.
+- **Your day:** one row for each appointment, on one time line, with the time you must leave.
+  Only the part that overlaps turns amber, and a sentence says the same thing.
+- **Choices look equal:** every option has the same outlined button, so none looks advised.
+- **Two layouts, one app:** below 1024 pixels it is a phone app. From 1024 pixels it is a
+  website, where a delay and the choices share one page, and so do the time and the plans.
+- **Staff** get one board with every doctor's queue, and the next step at the bottom of each.
+
+![Every queue on one board](docs/images/staff-board.png)
+
+![A delay and the choices on one page](docs/images/delay-and-options.png)
+
+Checked in Chrome only, at 320 to 1440 pixels, with larger text and in Tamil. Real phones,
+Safari, Firefox and screen readers have not been checked.
 
 ## Credits
 
-The idea grew from the Prince Spark Academy CareQueue starter kit. The design and
+The clinic picture on the home page was made with Figma AI. The idea grew from the Prince Spark Academy CareQueue starter kit. The design and
 code were made with Claude, directed by Vasiharan B.

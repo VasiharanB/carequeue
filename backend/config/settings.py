@@ -16,6 +16,11 @@ DEBUG = flag("DEBUG", "false")
 # Demo mode adds fictional accounts, a movable clock and a reset button.
 DEMO_MODE = flag("DEMO_MODE", "false")
 TESTING = "test" in sys.argv
+# A demo that is open to anyone on the internet. Each visitor gets a made-up clinic of their
+# own, nobody can create an account, and Gemini stays off whatever else is set.
+PUBLIC_DEMO = flag("PUBLIC_DEMO", "false") and not TESTING
+if PUBLIC_DEMO and not DEMO_MODE:
+    raise ImproperlyConfigured("PUBLIC_DEMO needs DEMO_MODE=true.")
 
 # Optional help from Gemini. Off by default, and only ever used in demo mode.
 AI_ENABLED = flag("AI_ENABLED", "false")
@@ -25,7 +30,7 @@ AI_TIMEOUT_MS = int(os.environ.get("AI_TIMEOUT_MS") or 6500)
 AI_REQUESTS_PER_MINUTE = int(os.environ.get("AI_REQUESTS_PER_MINUTE") or 8)
 # Set only to use the practice stand-in (practice_ai.py). Replies are then marked as simulated.
 GEMINI_BASE_URL = os.environ.get("GEMINI_BASE_URL", "").strip()
-if TESTING:
+if TESTING or PUBLIC_DEMO:
     AI_ENABLED, GEMINI_API_KEY, GEMINI_BASE_URL = False, "", ""
 
 SECRET_KEY = os.environ.get("SECRET_KEY", "")
@@ -35,6 +40,8 @@ if not SECRET_KEY:
     SECRET_KEY = "local-development-only-not-a-secret-0123456789"
 
 ALLOWED_HOSTS = os.environ.get("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
+if os.environ.get("RENDER_EXTERNAL_HOSTNAME"):
+    ALLOWED_HOSTS.append(os.environ["RENDER_EXTERNAL_HOSTNAME"])
 CSRF_TRUSTED_ORIGINS = [o for o in os.environ.get("CSRF_TRUSTED_ORIGINS", "").split(",") if o]
 
 INSTALLED_APPS = [
@@ -90,6 +97,10 @@ else:
     }
 
 AUTH_USER_MODEL = "clinic.User"
+if PUBLIC_DEMO:
+    # The only accounts are made up and their password is printed in the app, so slow hashing
+    # would protect nothing and make every new visitor wait.
+    PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
@@ -100,7 +111,7 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
     "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
-    "DEFAULT_THROTTLE_RATES": {"login": "1000/min" if TESTING else "20/min"},
+    "DEFAULT_THROTTLE_RATES": {"login": "1000/min" if TESTING else "20/min", "demo": "300/min"},
     "EXCEPTION_HANDLER": "clinic.api.errors.handler",
 }
 
@@ -126,7 +137,9 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # The demo page shows the patient and staff apps side by side in frames.
 X_FRAME_OPTIONS = "SAMEORIGIN"
-if flag("HTTPS", "false"):
+HTTPS = flag("HTTPS", "false")
+if HTTPS:
     SECURE_SSL_REDIRECT = True
+    SECURE_REDIRECT_EXEMPT = [r"^api/health$"]
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SECURE_HSTS_SECONDS = 3600

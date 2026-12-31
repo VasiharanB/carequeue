@@ -18,7 +18,7 @@ export function Dictate({ text, setText }: { text: string; setText: (text: strin
   }
   if (step === 'explain')
     return (
-      <Card className="border-[1.5px] border-peacock">
+      <Card className="ring-1 ring-control">
         <h2>{t('voice.title')}</h2>
         <p>{t('voice.about')}</p>
         <Button look="secondary" onClick={begin}>{t('voice.allow')}</Button>
@@ -27,7 +27,7 @@ export function Dictate({ text, setText }: { text: string; setText: (text: strin
     )
   return (
     <div className="flex flex-col gap-2">
-      <p role="status" className="font-bold empty:hidden">
+      <p role="status" className="font-semibold empty:hidden">
         {listening ? t('voice.listening') : problem ? t(`voice.${problem}`) : step === 'agreed' && text ? t('voice.check') : ''}
       </p>
       {listening ? (

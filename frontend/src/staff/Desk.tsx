@@ -17,11 +17,11 @@ function Expected({ doctorId, find }: { doctorId: number; find: string }) {
     run(async () => replace(await api<StaffQueue>('POST', `staff/doctors/${doctorId}/visits/${id}/check-in`))).then((ok) => ok || reload())
   return (
     <div>
-      <h2 className="pb-2">{data.doctor.name}, Room {data.doctor.room}</h2>
+      <h3 className="pb-2 font-semibold">{data.doctor.name}, Room {data.doctor.room}</h3>
       <Problem code={error} />
       {list.map((v) => (
         <div key={v.visit_id} className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-line py-3.5">
-          <span className="w-12 text-[2.125rem] leading-none font-extrabold tabular-nums">{v.token}</span>
+          <span className="w-12 text-2xl font-semibold tabular-nums">{v.token}</span>
           <div className="flex-[1_1_180px]"><strong>{v.name}</strong><p className="text-sm text-muted">Booked {clockTime(v.slot)}</p></div>
           <Button size="desk" disabled={busy} aria-label={`Check in token ${v.token}`} onClick={() => checkIn(v.visit_id)}>Check in</Button>
         </div>
@@ -55,7 +55,7 @@ export function Desk({ overview }: { overview: Overview }) {
       <Columns
         wide={
           <Panel title="Booked and not here yet">
-            <label className="flex flex-col gap-2 font-bold">Token or name
+            <label className="flex flex-col gap-2 font-semibold">Token or name
               <input className="field" type="search" value={find} onChange={(e) => setFind(e.target.value)} /></label>
             {overview.doctors.map((d) => <Expected key={d.id} doctorId={d.id} find={find} />)}
           </Panel>
@@ -64,15 +64,15 @@ export function Desk({ overview }: { overview: Overview }) {
           <>
             <Panel title="Add a walk-in">
               <form onSubmit={add} className="flex flex-col gap-4">
-                <label className="flex flex-col gap-2 font-bold">Name<input name="name" className="field" required maxLength={80} /></label>
-                <label className="flex flex-col gap-2 font-bold">Phone, if they have one
+                <label className="flex flex-col gap-2 font-semibold">Name<input name="name" className="field" required maxLength={80} /></label>
+                <label className="flex flex-col gap-2 font-semibold">Phone, if they have one
                   <input name="phone" type="tel" className="field" pattern="\+?[0-9 ]{10,15}" title="10 to 15 digits" /></label>
-                <label className="flex flex-col gap-2 font-bold">Doctor
+                <label className="flex flex-col gap-2 font-semibold">Doctor
                   <select name="doctor" className="field">{overview.doctors.filter((d) => d.is_available).map((d) => <option key={d.id} value={d.id}>{d.name}, {d.waiting} waiting</option>)}</select></label>
                 <Problem code={error} />
                 <Button type="submit" size="desk" disabled={busy}>Give a token</Button>
               </form>
-              {given && <p role="status" className="rounded-2xl bg-good-soft p-4 font-bold text-good">Token {given.token} for {given.doctor}. Tell the patient their number.</p>}
+              {given && <p role="status" className="rounded-card bg-good-soft p-4 font-semibold text-good">Token {given.token} for {given.doctor}. Tell the patient their number.</p>}
               <p className="text-sm text-muted">Walk-ins join by the time they arrive.</p>
             </Panel>
             {code && (

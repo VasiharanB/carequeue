@@ -1,4 +1,4 @@
-// The patient website on wide screens, and the 3D pictures. Needs a running demo server.
+// The patient website on wide screens, the queue and day pictures, and page widths. Needs a running demo server.
 // Run: node e2e/desktop.mjs [address] [folder for screenshots]
 import { createRequire } from 'node:module'
 import { mkdirSync } from 'node:fs'
@@ -7,12 +7,10 @@ const { chromium } = createRequire(new URL('../frontend/', import.meta.url))('pl
 const base = process.argv[2] ?? 'http://127.0.0.1:8000'
 const shots = process.argv[3]
 if (shots) mkdirSync(shots, { recursive: true })
-const launch = (args) => chromium.launch({ executablePath: process.env.CHROME, args })
-const browser = await launch(['--enable-unsafe-swiftshader'])
-const plain = await launch(['--disable-gpu', '--disable-3d-apis'])
+const browser = await chromium.launch({ executablePath: process.env.CHROME })
 const errors = []
-async function open(path, { width = 1440, height = 900, token, language = 'en', large = false, motion = 'reduce', from = browser } = {}) {
-  const context = await from.newContext({ viewport: { width, height }, locale: 'en-IN', reducedMotion: motion })
+async function open(path, { width = 1440, height = 900, token, language = 'en', large = false } = {}) {
+  const context = await browser.newContext({ viewport: { width, height }, locale: 'en-IN', reducedMotion: 'reduce' })
   await context.addInitScript(([token, language, large]) => {
     if (token) sessionStorage.setItem('carequeue.patient', token)
     if (!localStorage.getItem('carequeue.language')) localStorage.setItem('carequeue.language', language)
@@ -20,8 +18,6 @@ async function open(path, { width = 1440, height = 900, token, language = 'en', 
   }, [token, language, large])
   const page = await context.newPage()
   page.setDefaultTimeout(8000)
-  page.scene = 0
-  page.on('request', (r) => { if (/kolamScene/.test(r.url())) page.scene++ })
   page.on('pageerror', (e) => errors.push(String(e)))
   await page.goto(base + path)
   return page
@@ -33,14 +29,18 @@ const step = (text) => console.log('ok  ' + text)
 const check = (value, text) => { if (!value) throw Error(text) }
 const snap = (page, name) => shots && page.screenshot({ path: `${shots}/${name}.png`, fullPage: true })
 const see = (page, text) => page.getByText(text).first().waitFor()
-const solid = (page) => page.locator('canvas:not(.invisible)').first().waitFor()
 async function sound(page, name) {
   const bad = await page.evaluate(() => {
     const out = []
     if (document.documentElement.scrollWidth > innerWidth) out.push('sideways scroll')
     for (const el of document.querySelectorAll('a, button')) {
       const box = el.getBoundingClientRect()
+      if (el.scrollWidth > el.clientWidth + 2 && getComputedStyle(el).display !== 'inline') out.push(`${el.textContent.trim()} is cut off`)
       if (box.width && (box.height < 43.5 || box.left < 0 || box.right > innerWidth + 1)) out.push(`${el.textContent.trim()} ${Math.round(box.width)}x${Math.round(box.height)}`)
+    }
+    for (const el of document.querySelectorAll('h1, h2, h3')) {
+      const box = el.getBoundingClientRect(), around = el.parentElement.getBoundingClientRect()
+      if (box.width > 1 && (el.scrollWidth > el.clientWidth + 2 || box.right > around.right + 1)) out.push(`heading "${el.textContent.trim()}" does not fit`)
     }
     return out
   })
@@ -55,17 +55,14 @@ try {
   const visit = visits.find((v) => v.token === 15)
 
   const web = await open('/')
-  await solid(web)
   await snap(web, 'w01-sign-in')
   await sound(web, 'sign in')
   await web.getByRole('button', { name: 'Continue as Kavya' }).click()
   await see(web, 'Your visits')
-  await solid(web)
   await snap(web, 'w02-home')
   await sound(web, 'home')
-  await web.getByRole('link', { name: 'My turn' }).click()
+  await web.getByRole('link', { name: 'My visit' }).click()
   await see(web, 'Everything fits')
-  await solid(web)
   await snap(web, 'w03-booked')
   await sound(web, 'booked')
   step('sign in, home and a booked visit as a website')
@@ -75,8 +72,8 @@ try {
   await snap(web, 'w04-check-in')
   await web.getByRole('button', { name: 'Check in' }).click()
   await see(web, '3 people before you')
-  await solid(web)
-  check(await web.getByRole('img', { name: '3 people before you' }).count() === 1, 'the picture has no name')
+  const joins = web.locator('[data-line]')
+  check(await joins.count() === 4, 'the queue should show the room, 3 people and you')
   await snap(web, 'w05-my-turn')
   await sound(web, 'my turn')
 
@@ -84,28 +81,29 @@ try {
   const texts = { message_en: 'Doctor A is running about 40 minutes late.', message_ta: 'மருத்துவர் A சுமார் 40 நிமிடம் தாமதமாகப் பார்ப்பார்.' }
   await post(`staff/doctors/${visit.doctor.id}/delay`, { ...draft, ...texts, approved: true }, reception)
   await see(web, 'running about 40 minutes late')
-  await solid(web)
   await snap(web, 'w06-delay')
   await sound(web, 'delay')
-  await web.getByRole('link', { name: 'See my options' }).click()
   await see(web, 'Choose what works for you')
-  await solid(web)
+  check(await web.locator('[data-clash]').count() >= 2, 'the overlap is not marked on both rows')
+  step('the delay and the choices share one page')
+  await web.goto(`${base}/visit/${visit.id}/options`)
+  await see(web, 'Choose what works for you')
   await snap(web, 'w07-options')
   await sound(web, 'options')
   await web.getByRole('button', { name: /^11:30/ }).click()
   await see(web, 'Kept until the new time is confirmed')
   await snap(web, 'w08-confirm')
   await sound(web, 'confirm')
-  step('queue, delay, options and the request, each with its own picture')
+  step('queue, delay, options and the request')
 
   const pages = [['/', 'home'], [`/visit/${visit.id}`, 'delay'], [`/visit/${visit.id}/options`, 'options'], [`/visit/${visit.id}/ask`, 'ask'],
     [`/visit/${visit.id}/time`, 'time'], ['/settings', 'settings'], [`/book/${visit.doctor.id}`, 'booking']]
-  for (const [width, language, large] of [[1440, 'ta', false], [1024, 'ta', true], [1024, 'en', false], [768, 'en', false], [390, 'en', false], [320, 'ta', true]]) {
+  for (const [width, language, large] of [[1440, 'ta', false], [1024, 'ta', true], [1024, 'en', false], [768, 'en', false], [390, 'ta', false], [390, 'en', false], [320, 'ta', true]]) {
     const page = await open('/', { width, language, large, token })
     for (const [path, name] of pages) {
       await page.goto(base + path)
       await page.locator('h1, h2').first().waitFor()
-      await page.waitForTimeout(150)
+      await page.waitForTimeout(350)
       await sound(page, `${name} at ${width} ${language}`)
       await snap(page, `z-${width}-${language}-${name}`)
     }
@@ -113,64 +111,116 @@ try {
   }
   step('no sideways scroll and full-size buttons from 320 to 1440, English and Tamil')
 
-  await web.goto(base + '/settings')
-  await web.getByLabel('3D pictures').uncheck()
-  const before = web.scene
-  await web.goto(base + `/visit/${visit.id}`)
-  await see(web, 'running about 40 minutes late')
-  await web.waitForTimeout(500)
-  check(web.scene === before && !(await web.locator('canvas:not(.invisible)').count()), '3D still loads when it is off')
-  await snap(web, 'w09-flat')
-  const old = await open(`/visit/${visit.id}`, { token, from: plain })
-  await see(old, 'running about 40 minutes late')
-  await old.waitForTimeout(800)
-  check(!(await old.locator('canvas:not(.invisible)').count()) && await old.locator('svg .kolam-line').count() > 1, 'no drawing without WebGL')
-  step('the flat drawing stays when 3D is off or not supported')
+  for (const [width, large] of [[1440, false], [1024, true], [768, false], [390, false]]) {
+    const desk = await open('/staff', { width, large })
+    await desk.getByRole('button', { name: 'Continue as Reception' }).click()
+    await see(desk, 'Queues now')
+    for (const path of ['', `?doctor=${visit.doctor.id}`, `/delay/${visit.doctor.id}`, '/desk', '/requests', '/report']) {
+      await desk.goto(`${base}/staff${path}`)
+      await desk.locator('h1').first().waitFor()
+      await desk.waitForTimeout(400)
+      check(!(await desk.getByText('Try the demo').count()), 'staff page is signed out')
+      await sound(desk, `staff${path} at ${width}`)
+      await snap(desk, `y-${width}-staff${path.replace(/\W/g, '-')}`)
+    }
+    await desk.context().close()
+  }
+  step('staff pages fit from 390 to 1440')
 
-  const staff = await open('/staff')
-  await see(staff, 'Continue as Reception')
-  await staff.waitForTimeout(400)
-  check(!staff.scene, 'staff pages load the 3D code')
-  const phone = await open('/', { width: 390, height: 844, token })
-  await see(phone, 'Your visits')
-  await phone.waitForTimeout(400)
-  check(!phone.scene, 'the phone home page loads the 3D code')
-  step('3D code loads only where it is shown')
+  // Booking in one page: time, plans and a summary.
+  await web.goto(`${base}/book/${visit.doctor.id + 1}`)
+  await see(web, 'Choose a day and a time first.')
+  await web.getByRole('button', { name: 'See more days' }).click()
+  const days = await web.getByRole('group', { name: 'Day' }).getByRole('button').allTextContents()
+  check(days.length === 7 && !days.some((d) => d.includes('Sun')), `the clinic is closed on Sunday: ${days}`)
+  check(await web.getByRole('button', { name: 'Save and book' }).isDisabled(), 'can book without a time')
+  await web.getByRole('button', { name: '3:00 PM' }).click()
+  await web.getByLabel('I need to leave by').fill('16:30')
+  await see(web, 'Leave by 4:30')
+  await snap(web, 'w09-book')
+  await web.getByRole('button', { name: 'Save and book' }).click()
+  await see(web, 'You’re booked for 3:00')
+  step('book a time with a leave-by time on one page')
 
-  // Moving pictures: the queue shortens, then the door opens.
-  await web.goto(base + '/settings')
-  await web.getByLabel('3D pictures').check()
-  const live = await open(`/visit/${visit.id}`, { token, motion: 'no-preference' })
-  const mobile = await open(`/visit/${visit.id}`, { width: 390, height: 844, token, motion: 'no-preference' })
-  await live.getByRole('button', { name: 'Keep my place' }).click()
+  // The language button is remembered for the account too.
+  await web.getByRole('button', { name: 'தமிழ்' }).click()
+  await see(web, 'முன்பதிவு ஆகிவிட்டது')
+  const me = await (await fetch(`${base}/api/me`, { headers: { Authorization: `Bearer ${token}` } })).json()
+  check((me.user ?? me).language === 'ta', 'the language was not saved')
+  await web.getByRole('button', { name: 'English' }).click()
+  await see(web, 'You’re booked for 3:00')
+  step('change language from the header')
+
+  // The queue gets shorter on both devices, then it is your turn.
+  const live = await open(`/visit/${visit.id}`, { token })
+  const mobile = await open(`/visit/${visit.id}`, { width: 390, height: 844, token })
+  await live.getByRole('button', { name: 'Choose this' }).first().click()
   await see(live, '3 people before you')
+  await live.getByRole('button', { name: 'I’m stepping out' }).click()
+  await see(live, 'You told us you stepped out')
+  await live.getByRole('button', { name: 'I’m back' }).click()
+  await see(live, 'You can step out')
   await mobile.reload()
   await see(mobile, '3 people before you')
-  await solid(mobile)
-  await mobile.waitForTimeout(1500)
-  await snap(mobile, 'w10-phone-turn')
-  await sound(mobile, 'phone queue')
+  await snap(mobile, 'w10-phone-visit')
   await post(`staff/doctors/${visit.doctor.id}/delay`, {}, reception, 'DELETE')
   const desk = await open('/staff')
   await desk.getByRole('button', { name: 'Continue as Reception' }).click()
-  await desk.getByRole('button', { name: 'Visit finished' }).click()
+  const board = desk.getByRole('region', { name: 'Doctor A' }) // Every doctor has the same buttons.
+  await board.getByRole('button', { name: 'Visit finished' }).click()
   for (const t of [12, 13, 14]) {
-    await desk.getByRole('button', { name: `Call token ${t}` }).click()
-    await desk.getByRole('button', { name: 'They came in' }).click()
-    await desk.getByRole('button', { name: 'Visit finished' }).click()
+    await board.getByRole('button', { name: `Call token ${t}` }).click()
+    await board.getByRole('button', { name: 'They came in' }).click()
+    await board.getByRole('button', { name: 'Visit finished' }).click()
   }
   await see(live, 'You’re next')
-  await live.waitForTimeout(1500)
+  check(await live.locator('[data-line]').count() === 1, 'one line should join the room to you')
   await snap(live, 'w11-next')
-  await desk.getByRole('button', { name: 'Call token 15' }).click()
+  await board.getByRole('button', { name: 'Call token 15' }).click()
   await see(live, 'Go to Room 2')
   await see(mobile, 'Go to Room 2')
-  await solid(live)
-  await live.waitForTimeout(1500)
   await snap(live, 'w12-your-turn')
   await snap(mobile, 'w13-phone-your-turn')
   await sound(live, 'your turn')
-  step('the queue moves up and the door opens')
+  step('stepping out, the queue moving up and the call, on two devices')
+
+  // The last pages of a visit, also in Tamil with large text on a small phone.
+  const small = []
+  for (const [width, language, large] of [[320, 'ta', true], [390, 'ta', false], [320, 'en', true]])
+    small.push([await open(`/visit/${visit.id}`, { width, height: 844, token, language, large }), `${width} ${language}`])
+  const fits = async (name) => {
+    for (const [page, size] of small) {
+      await page.waitForTimeout(500)
+      await sound(page, `${name} at ${size}`)
+      await snap(page, `x-${name}-${size.replace(' ', '-')}`)
+    }
+  }
+  await fits('called')
+  await board.getByRole('button', { name: 'They came in' }).click()
+  await see(live, 'You’re with Doctor A')
+  await fits('in-room')
+  await board.getByRole('button', { name: 'Visit finished' }).click()
+  await see(live, 'Your visit is finished')
+  await fits('finished')
+  step('the called, in-room and finished pages, down to 320 wide')
+  // A slow answer must not put an older queue back on the screen after someone else has moved it on.
+  await post('demo', { action: 'reset' })
+  const slow = await open('/staff')
+  await slow.getByRole('button', { name: 'Continue as Reception' }).click()
+  const column = slow.getByRole('region', { name: 'Doctor A' })
+  const other = await signIn('reception')
+  await slow.route('**/api/staff/entries/*/finish', async (route) => {
+    const answer = await route.fetch()
+    await post(`staff/doctors/${visit.doctor.id}/call-next`, {}, other)
+    await slow.waitForTimeout(1200) // The live update arrives first.
+    await route.fulfill({ response: answer })
+  })
+  const answered = slow.waitForResponse((r) => r.url().endsWith('/finish'))
+  await column.getByRole('button', { name: 'Visit finished' }).click()
+  await (await answered).finished()
+  await slow.waitForTimeout(1000)
+  check(await column.getByRole('button', { name: 'They came in' }).count() === 1, 'the board shows an older queue')
+  step('a slow answer does not bring back an older queue')
   if (errors.length) throw Error('browser errors:\n' + errors.join('\n'))
   console.log('All desktop steps passed.')
 } catch (error) {
@@ -179,5 +229,4 @@ try {
   process.exitCode = 1
 } finally {
   await browser.close()
-  await plain.close()
 }

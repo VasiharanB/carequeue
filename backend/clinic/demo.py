@@ -11,9 +11,10 @@ from django.utils import timezone
 
 from . import clock
 from .models import (
-    AccessToken, Appointment, AuditLog, DelayEvent, DemoClock, Department, Doctor, Feedback, HelpRequest, Hospital, Notification,
-    Patient, QueueEntry, RescheduleRequest, TimeConstraint, User, VisitCommitment,
+    AccessToken, Appointment, AuditLog, DelayEvent, DemoClock, Department, Doctor, Hospital, Patient, QueueEntry,
+    TimeConstraint, User, VisitCommitment,
 )
+from .services import demo_space
 
 PASSWORD = "carequeue-demo"
 START = time(9, 48)
@@ -21,28 +22,31 @@ DAY = [["08:00", "13:00"], ["14:00", "17:00"]]
 
 
 @transaction.atomic
-def seed():
-    # Keep the accounts, so a reset does not sign the presenter out.
-    for model in (Notification, Feedback, HelpRequest, RescheduleRequest, DelayEvent, QueueEntry, VisitCommitment,
-                  TimeConstraint, Appointment, AuditLog, DemoClock):
-        model.objects.all().delete()
-    Patient.objects.filter(user=None).delete()
+def seed(space=None):
+    """Makes the clinic, or puts it back to 9:48 AM. `space` names a visitor's clinic in the public demo."""
+    values = {"name": "City Care Clinic", "name_ta": "சிட்டி கேர் மருத்துவமனை", "allow_wait_elsewhere": True,
+              "return_when_ahead": 1, "late_grace_minutes": 15, "rejoin_after": 2}
+    if space:
+        values["demo_used_at"] = timezone.now()
+    hospital, _ = Hospital.objects.update_or_create(checkin_code="CARE24", demo_space=space, defaults=values)
+    # Keep the accounts, so a reset does not sign the presenter out. Visits take their queue
+    # places, requests, messages and feedback with them.
+    Appointment.objects.filter(hospital=hospital).delete()
+    DelayEvent.objects.filter(doctor__hospital=hospital).delete()
+    AuditLog.objects.filter(hospital=hospital).delete()
+    Patient.objects.filter(hospital=hospital, user=None).delete()
 
     date = timezone.localdate()
     if date.weekday() == 6:
         date += timedelta(days=1)  # The clinic is closed on Sunday
     offset = clock.at(date, START) - timezone.now()
-    DemoClock.objects.create(offset_seconds=round(offset.total_seconds()))
-
-    hospital, _ = Hospital.objects.update_or_create(
-        checkin_code="CARE24",
-        defaults={"name": "City Care Clinic", "name_ta": "சிட்டி கேர் மருத்துவமனை", "allow_wait_elsewhere": True,
-                  "return_when_ahead": 1, "late_grace_minutes": 15, "rejoin_after": 2},
+    DemoClock.objects.update_or_create(
+        hospital=hospital if space else None, defaults={"offset_seconds": round(offset.total_seconds())}
     )
 
     def account(username, role, name, language="en"):
         user, made = User.objects.update_or_create(
-            username=username,
+            username=demo_space.username(username, hospital),
             defaults={"hospital": hospital, "role": role, "display_name": name, "language": language, "is_active": True},
         )
         if made:
@@ -124,3 +128,4 @@ def seed():
     visit(c, 1, "09:40", "in_room")
     visit(c, 2, "09:50", "waiting")
     AccessToken.objects.filter(expires_at__lte=timezone.now()).delete()
+    return hospital

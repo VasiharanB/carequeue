@@ -1,29 +1,47 @@
+from collections import Counter
 from datetime import timedelta
 
 from django.conf import settings
 from django.contrib.auth import authenticate
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
-from django.db import transaction
+from django.core.cache import cache
+from django.db import connection, transaction
 from rest_framework import serializers
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from .. import clock
-from ..models import AccessToken, DemoClock, Doctor, Hospital, Patient, User
-from ..services import booking
+from ..models import AccessToken, DemoClock, Doctor, Patient, QueueEntry, User
+from ..services import booking, demo_space
 from ..services.errors import RuleError
 from . import auth, present
+
+
+class Health(APIView):
+    """For the hosting service: the app, the database and Redis all answer."""
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request):
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+        cache.get("health")
+        return Response({"ok": True})
 
 
 class Config(APIView):
     permission_classes = [AllowAny]
     authentication_classes = []
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "demo"
 
     def get(self, request):
-        hospital = Hospital.objects.order_by("id").first()
-        data = {"demo": settings.DEMO_MODE, "now": clock.now()}
+        hospital = demo_space.hospital(request)
+        data = {"demo": settings.DEMO_MODE, "public": settings.PUBLIC_DEMO, "now": clock.now()}
         if hospital:
             data["hospital"] = {"name": hospital.name, "name_ta": hospital.name_ta}
             if settings.DEMO_MODE:
@@ -41,15 +59,15 @@ class Login(APIView):
     authentication_classes = []
     throttle_scope = "login"
 
-    def get_throttles(self):
-        from rest_framework.throttling import ScopedRateThrottle
-
-        return [ScopedRateThrottle()]
+    throttle_classes = [ScopedRateThrottle]
 
     def post(self, request):
         data = LoginInput(data=request.data)
         data.is_valid(raise_exception=True)
-        user = authenticate(username=data.validated_data["username"].strip(), password=data.validated_data["password"])
+        name = data.validated_data["username"].strip()
+        if settings.PUBLIC_DEMO:
+            name = demo_space.username(name, demo_space.hospital(request))
+        user = authenticate(username=name, password=data.validated_data["password"])
         if not user:
             raise RuleError("wrong_sign_in", 400)
         return Response({"token": auth.issue(user), "user": present.user(user)})
@@ -71,6 +89,8 @@ class RegisterInput(serializers.Serializer):
 
 class Register(Login):
     def post(self, request):
+        if settings.PUBLIC_DEMO:
+            raise RuleError("demo_only", 403)  # Nobody should type real details here.
         data = RegisterInput(data=request.data)
         data.is_valid(raise_exception=True)
         d = data.validated_data
@@ -78,7 +98,7 @@ class Register(Login):
         if User.objects.filter(username=phone).exists():
             raise RuleError("phone_in_use")
         with transaction.atomic():
-            hospital = Hospital.objects.order_by("id").first()
+            hospital = demo_space.hospital(request)
             user = User.objects.create_user(
                 username=phone, password=d["password"], hospital=hospital, display_name=d["name"],
                 language=d["language"], role="patient",
@@ -112,7 +132,10 @@ class Me(APIView):
 class Doctors(APIView):
     def get(self, request):
         doctors = Doctor.objects.filter(hospital=request.user.hospital).select_related("department").order_by("id")
-        return Response([present.doctor(d) for d in doctors])
+        waiting = Counter(
+            QueueEntry.objects.filter(doctor__in=doctors, date=clock.today(), state="waiting").values_list("doctor", flat=True)
+        )
+        return Response([{**present.doctor(d), "waiting": waiting[d.id]} for d in doctors])
 
 
 class Slots(APIView):
@@ -137,22 +160,25 @@ class Demo(APIView):
 
     permission_classes = [AllowAny]
     authentication_classes = []
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "demo"
 
     def post(self, request):
         if not settings.DEMO_MODE:
             raise RuleError("not_found", 404)
         data = DemoInput(data=request.data)
         data.is_valid(raise_exception=True)
+        hospital = demo_space.hospital(request)
         if data.validated_data["action"] == "reset":
             from ..demo import seed
 
-            seed()
+            seed(hospital and hospital.demo_space)
         else:
-            shift = DemoClock.objects.first()
+            shift = DemoClock.objects.get(hospital=hospital if settings.PUBLIC_DEMO else None)
             shift.offset_seconds += int(timedelta(minutes=10).total_seconds())
             shift.save()
         from ..services.common import publish
 
-        for doctor in Doctor.objects.all():
+        for doctor in Doctor.objects.all() if hospital is None else hospital.doctors.all():
             publish(doctor)
         return Response({"now": clock.now()})

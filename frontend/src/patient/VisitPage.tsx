@@ -6,10 +6,10 @@ import { useAction, useLoad, useSession } from '../lib/session'
 import { clockRange, clockTime } from '../lib/time'
 import type { Notice, Visit } from '../lib/types'
 import { useWide } from '../lib/wide'
-import { Button, Card, Chip, DayStrip, ErrorNote, Icon, LinkButton, Note, Steps } from '../ui'
-import { Kolam } from '../ui/Kolam'
-import { row } from '../ui/kolamLines'
-import { HomeStage, QueueStage } from '../ui/Stage'
+import { Banner, Button, Card, Chip, ErrorNote, FitChip, Icon, LinkButton, Note, NowCard, Steps } from '../ui'
+import { QueueLine } from '../ui/QueueLine'
+import { Timeline } from '../ui/Timeline'
+import { OptionCards } from './Options'
 import { Screen } from './PatientApp'
 import { clashText, doctorAndRoom, labelled, lanesOf, limitsOf, named, when } from './words'
 
@@ -22,98 +22,119 @@ export function YourDay({ visit }: { visit: Visit }) {
   const plain = !limits.length && !visit.commitments.length
   return (
     <Card>
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h2>{t('day.title')}</h2>
         {!plain && (visit.conflicts.length
           ? <Chip tone="warn">{t('day.overlap')}</Chip>
           : visit.estimate && <Chip tone="good">{t('day.fits')}</Chip>)}
       </div>
-      <DayStrip lanes={lanesOf(visit)} limits={limits} />
-      {visit.conflicts.map((c) => <p key={c.kind + c.time}><strong className="text-warn">{clashText(c)}</strong></p>)}
+      <Timeline lanes={lanesOf(visit)} limits={limits} />
+      {visit.conflicts.map((c) => <p key={c.kind + c.time}><strong>{clashText(c)}</strong></p>)}
       {visit.conflicts.length > 0 && !visit.move?.status.startsWith('waiting') && !visit.help &&
-        <LinkButton look="quiet" to={`/visit/${visit.id}/options#explain`}>{t('explain.ask')}</LinkButton>}
+        <LinkButton look="quiet" size="desk" className="self-start !px-0" to={`/visit/${visit.id}/options#explain`}>{t('explain.ask')}</LinkButton>}
       <p className="text-sm text-muted">{t('estimates')}</p>
-      <LinkButton look="quiet" to={`/visit/${visit.id}/time`}>{plain ? t('day.add') : t('day.change')}</LinkButton>
+      <LinkButton look="quiet" size="desk" className="self-start !px-0" to={`/visit/${visit.id}/time`}>{plain ? t('day.add') : t('day.change')}</LinkButton>
     </Card>
   )
 }
 
-function TurnHero({ visit }: { visit: Visit }) {
+/** The queue in words first, then as a picture. */
+function TurnHeading({ visit }: { visit: Visit }) {
   const { t } = useTranslation()
   const e = visit.estimate
-  const ahead = e?.ahead ?? 0
-  const wide = useWide()
-  const inside = visit.track.find((x) => x.state === 'in_room' || x.state === 'called')
   return (
-    <>
-      <div className="flex items-end justify-between gap-4 lg:gap-8">
-        <div>
-          <span className="font-semibold">{t('turn.yourToken')}</span>
-          <div className="pt-3.5 text-[8.25rem] leading-[0.79] font-extrabold tracking-[-4px] tabular-nums lg:text-[clamp(8rem,12vw,11.5rem)]">{visit.token}</div>
-        </div>
-        <p className="mb-2 text-right lg:text-left lg:text-xl">{named(visit.doctor)}<br />{t('room', { room: visit.doctor.room })}</p>
+    <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+      <div className="flex flex-col gap-1.5 max-lg:order-2">
+        <h1 aria-live="polite" className="display">{t('turn.ahead', { count: e?.ahead ?? 0 })}</h1>
+        <p className="text-muted lg:text-lg">{doctorAndRoom(visit.doctor)}. {e && `${t('turn.likely', { range: clockRange(e.start_low, e.start_high) })}.`}</p>
       </div>
-      {!wide && <QueueStage mode="queue" ahead={ahead} token={visit.token} sign={t('room', { room: visit.doctor.room })} className="h-[min(62vw,300px)] w-full" />}
-      <h1 aria-live="polite">{t('turn.ahead', { count: ahead })}</h1>
-      <p>
-        {e && <span className="text-xl">{t('turn.likely', { range: clockRange(e.start_low, e.start_high) })}<br /></span>}
-        <span className="text-sm">{inside && `${t('turn.inside', { token: inside.token })}. `}{t('turn.updated', { time: clockTime(visit.now) })}</span>
-      </p>
-    </>
+      <div className="flex flex-wrap gap-2">
+        <span className="contents lg:hidden"><Chip tone="brand">{t('token', { token: visit.token })}</Chip></span>
+        <Chip>{t('turn.updated', { time: clockTime(visit.now) })}</Chip>
+      </div>
+    </div>
   )
 }
 
-function DelayWarning({ visit, notice, act, busy }: Props & { notice: Notice }) {
+function QueueCard({ visit }: { visit: Visit }) {
+  const { t } = useTranslation()
+  const inside = visit.track.find((x) => x.state === 'in_room' || x.state === 'called')
+  return (
+    <Card className="!gap-5">
+      <h2>{t('turn.place')}</h2>
+      <QueueLine ahead={visit.estimate?.ahead ?? 0} token={visit.token} room={t('room', { room: visit.doctor.room })} />
+      <p className="text-muted">{inside && `${t('turn.inside', { token: inside.token })}. `}{t('turn.yourToken', { token: visit.token })}</p>
+    </Card>
+  )
+}
+
+/** The delay in one banner: how late, what the time was, and what it is likely to be now. */
+function DelayBanner({ visit, notice }: { visit: Visit; notice: Notice }) {
   const { t, i18n } = useTranslation()
-  const p = notice.params as { message_en: string; message_ta: string; was_low?: string; was_high?: string; minutes: number }
+  const p = notice.params as { was_low?: string; was_high?: string; minutes: number }
+  const second = i18n.language === 'ta' ? 'en' : 'ta'
+  const title = (lng: string) =>
+    i18n.getFixedT(lng)('delay.title', { doctor: lng === 'ta' ? visit.doctor.name_ta || visit.doctor.name : visit.doctor.name, minutes: p.minutes })
+  return (
+    <Banner tone="warn" icon="clock" live title={title(i18n.language)}>
+      <p lang={second}>{title(second)}</p>
+      <p>{p.was_low && p.was_high && `${t('delay.was', { range: clockRange(p.was_low, p.was_high) })}. `}
+        {visit.estimate && `${t('delay.now', { range: clockRange(visit.estimate.start_low, visit.estimate.start_high) })}. `}
+        {t('turn.updated', { time: clockTime(notice.created_at) })}.</p>
+    </Banner>
+  )
+}
+
+/** On a phone the choices are the next page. A website has room for them here. */
+function DelayWarning({ visit, notice, act, busy, reload }: Props & { notice: Notice; reload: () => void }) {
+  const { t, i18n } = useTranslation()
+  const wide = useWide()
+  const p = notice.params as { message_en: string; message_ta: string }
   const first = i18n.language === 'ta' ? 'ta' : 'en'
   const second = first === 'ta' ? 'en' : 'ta'
   const text = { en: p.message_en, ta: p.message_ta }
   const unknown = !limitsOf(visit).length && !visit.commitments.length
-  const title = (lng: string) =>
-    i18n.getFixedT(lng)('delay.title', { doctor: lng === 'ta' ? visit.doctor.name_ta || visit.doctor.name : visit.doctor.name, minutes: p.minutes })
-  const sign = t('room', { room: visit.doctor.room })
-  const art = visit.status === 'checked_in'
-    ? <QueueStage mode="delay" ahead={visit.estimate?.ahead ?? 0} token={visit.token} sign={sign} minutes={p.minutes} />
-    : <HomeStage sign={sign} />
-  return (
-    <Screen title={t('turn.bar')} back="/" field="turmeric" art={art} aside={
-      <>
-        <Note tone="good" icon="check" title={t('delay.safe')}>{t('delay.safeText', { token: visit.token })}</Note>
-        <Note icon="person" title={t('delay.message')}>
-          <span lang={first}>{text[first]}</span><br /><span lang={second} className="text-muted">{text[second]}</span>
-        </Note>
-      </>
-    } hero={
-      <div role="alert" className="flex flex-col gap-3.5">
-        <p className="flex items-center gap-2 font-bold"><Icon name="clock" />{t('delay.chip', { time: clockTime(notice.created_at) })}</p>
-        <div aria-hidden="true" className="flex flex-wrap items-end gap-3">
-          <span className="pt-3 text-[8.25rem] leading-[0.76] font-extrabold tracking-[-4px] lg:text-[clamp(8rem,12vw,11rem)]">{p.minutes}</span>
-          <span className="max-w-[7rem] min-w-0 pb-1 text-2xl leading-[1.1] font-bold">{t('delay.late')}</span>
-        </div>
-        <h1 className="max-lg:!text-[1.75rem] max-lg:!leading-[1.15]">{title(first)}</h1>
-        <p lang={second}>{title(second)}</p>
+  const changes = (
+    <Card>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2>{t('delay.changes')}</h2>
+        {!unknown && <FitChip conflicts={visit.conflicts} />}
       </div>
-    } footer={
+      <Timeline lanes={lanesOf(visit)} limits={limitsOf(visit)} />
+      {visit.conflicts.map((c) => <p key={c.kind + c.time}><strong>{clashText(c)}</strong></p>)}
+      {!visit.conflicts.length && !unknown && <p><strong>{t('delay.fits')}</strong></p>}
+      {!wide && visit.conflicts.length > 0 && <LinkButton look="quiet" size="desk" className="self-start !px-0" to={`/visit/${visit.id}/options#explain`}>{t('explain.ask')}</LinkButton>}
+      {unknown && <>
+        <p>{t('delay.noLimits')}</p>
+        <LinkButton look="quiet" size="desk" className="self-start !px-0" to={`/visit/${visit.id}/time`}>{t('day.add')}</LinkButton>
+      </>}
+    </Card>
+  )
+  const safe = <Note tone="good" icon="check" title={t('delay.safe')}>{t('delay.safeText', { token: visit.token })}</Note>
+  const message = (
+    <Card>
+      <h2>{t('delay.message')}</h2>
+      <p lang={first}>{text[first]}</p><p lang={second} className="text-muted">{text[second]}</p>
+    </Card>
+  )
+  if (wide)
+    return (
+      <Screen title={t('turn.bar')}>
+        <DelayBanner visit={visit} notice={notice} />
+        <div className="grid grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)] items-start gap-6">{changes}<div className="flex flex-col gap-6">{safe}{message}</div></div>
+        <h2 className="section pt-2">{t('options.title')}</h2>
+        <OptionCards visit={visit} done={reload} />
+      </Screen>
+    )
+  return (
+    <Screen title={t('turn.bar')} footer={
       <>
         <LinkButton to={`/visit/${visit.id}/options`}>{t('turn.options')}</LinkButton>
         <Button look="secondary" disabled={busy} onClick={() => act('read')}>{t('delay.keep')}</Button>
       </>
     }>
-      <Card>
-        {visit.conflicts.length
-          ? visit.conflicts.map((c) => <h2 key={c.kind + c.time}>{clashText(c)}</h2>)
-          : <h2>{unknown ? t('delay.changes') : t('delay.fits')}</h2>}
-        {visit.estimate && <p>{t('delay.now', { range: clockRange(visit.estimate.start_low, visit.estimate.start_high) })}
-          {p.was_low && p.was_high && <><br /><span className="text-sm text-muted">{t('delay.was', { range: clockRange(p.was_low, p.was_high) })}</span></>}
-        </p>}
-        <DayStrip lanes={lanesOf(visit)} limits={limitsOf(visit)} />
-        {visit.conflicts.length > 0 && <LinkButton look="quiet" to={`/visit/${visit.id}/options#explain`}>{t('explain.ask')}</LinkButton>}
-        {unknown && <>
-          <p>{t('delay.noLimits')}</p>
-          <LinkButton look="quiet" to={`/visit/${visit.id}/time`}>{t('day.add')}</LinkButton>
-        </>}
-      </Card>
+      <DelayBanner visit={visit} notice={notice} />
+      {changes}{safe}{message}
     </Screen>
   )
 }
@@ -122,31 +143,26 @@ function YourTurn({ visit }: { visit: Visit }) {
   const { t, i18n } = useTranslation()
   const other = i18n.language === 'ta' ? 'en' : 'ta'
   const say = i18n.getFixedT(other)
-  const wide = useWide()
   return (
-    <main role="alert" className="patient mx-auto min-h-dvh max-w-[480px] bg-brand text-white lg:grid lg:max-w-none lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] lg:gap-6 lg:px-[max(40px,calc(50vw-620px))]">
-     <div className="flex min-h-dvh flex-col justify-center gap-3.5 px-6 py-8 lg:gap-5 lg:px-0">
-      <span className="text-[1.625rem] leading-tight font-bold">{t('now.title')}</span>
-      <div className="relative mx-auto w-full max-w-[342px] lg:mx-0 lg:max-w-[240px]">
-        <Kolam points={row(1)} gap={342} width={9} dot="transparent" className="w-full" />
-        <div className="absolute inset-[12.5%] flex items-center justify-center rounded-full bg-turmeric text-ink">
-          <span className={`pt-[0.14em] leading-none font-extrabold tracking-[-0.04em] tabular-nums ${visit.token > 99 ? 'text-[8rem] lg:text-[5.4rem]' : 'text-[11rem] lg:text-[7.6rem]'}`}>{visit.token}</span>
-        </div>
+    <Screen title={t('turn.bar')} narrow>
+      <div role="alert" className="flex flex-col items-center gap-3 rounded-card bg-brand px-5 py-10 text-center text-white lg:py-16">
+        <Icon name="door" size={64} />
+        <p className="text-lg font-semibold">{t('now.title')}</p>
+        {/* Tamil words are longer, so they start smaller to fit a small phone. */}
+        <h1 className={`display ${other === 'en' ? '!text-[clamp(1.5rem,9.5vw,3.75rem)]' : '!text-[clamp(2.75rem,13vw,4.5rem)]'}`}>{t('now.go', { room: visit.doctor.room })}</h1>
+        <p>{t('now.ready', { doctor: named(visit.doctor) })} <strong>{t('turn.yourToken', { token: visit.token })}</strong></p>
+        <p lang={other}>{say('now.title')}. {say('now.go', { room: visit.doctor.room })}.</p>
       </div>
-      <h1 className="big-title max-lg:!text-[3.125rem] max-lg:!leading-none">{t('now.go', { room: visit.doctor.room })}</h1>
-      <p lang={other} className="text-[1.375rem]">{say('now.title')}. {say('now.go', { room: visit.doctor.room })}.</p>
-     </div>
-     {wide && <div className="relative my-auto h-[min(640px,80vh)]"><QueueStage mode="turn" ahead={0} token={visit.token} sign={t('room', { room: visit.doctor.room })} /></div>}
-    </main>
+      <Note icon="bell" title={t('now.lost')}>{t('now.lostText')}</Note>
+    </Screen>
   )
 }
 
-/** Two dots joined by one line: you and the front desk, working on it. */
-const TogetherHero = ({ title, text }: { title: string; text?: string }) => (
-  <>
-    <Kolam points={row(2)} gap={64} you={1} dot="#fff" dotSize={7} />
-    <h1>{title}</h1>{text && <p>{text}</p>}
-  </>
+/** Staff are working on it: a calm teal heading inside a card. */
+const Working = ({ title }: { title: string }) => (
+  <div className="-mx-5 -mt-5 flex items-center gap-3 rounded-t-card bg-brand-tint p-5 lg:-mx-7 lg:-mt-7 lg:px-7">
+    <span className="text-brand"><Icon name="clock" /></span><h2>{title}</h2>
+  </div>
 )
 
 function MoveStatus({ visit, act, busy }: Props) {
@@ -156,7 +172,7 @@ function MoveStatus({ visit, act, busy }: Props) {
   const answer = (decision: string) => act('move/answer', { decision })
   if (m.status === 'waiting_patient')
     return (
-      <Card className="border-[1.5px] border-brand">
+      <Card className="ring-2 ring-brand">
         <h2>{t('move.offer', { when: to })}</h2>
         <p>{t('move.offerText', { time: when(visit.date, visit.slot) })}</p>
         <Button disabled={busy} onClick={() => answer('confirmed')}>{t('move.accept')}</Button>
@@ -164,17 +180,14 @@ function MoveStatus({ visit, act, busy }: Props) {
       </Card>
     )
   return (
-    <Card className="overflow-hidden">
-      <div className="-mx-5 -mt-5 flex flex-col gap-3 bg-peacock p-5 text-white lg:-mx-7 lg:-mt-7 lg:px-7">
-        <Kolam points={row(2)} gap={52} you={1} dot="#fff" dotSize={6} width={3.5} />
-        <h2>{t('move.checking', { when: to })}</h2>
-      </div>
+    <Card className="!gap-5">
+      <Working title={t('move.checking', { when: to })} />
       <Steps items={[
         { state: 'done', title: t('move.s1'), text: clockTime(m.created_at) },
         { state: 'now', title: t('move.s2'), text: t('move.s2d') },
         { state: 'next', title: t('move.s3'), text: t('move.s3d') },
       ]} />
-      <Button look="quiet" disabled={busy} onClick={() => answer('withdrawn')}>{t('move.cancel')}</Button>
+      <Button look="secondary" size="desk" className="lg:self-start" disabled={busy} onClick={() => answer('withdrawn')}>{t('move.cancel')}</Button>
     </Card>
   )
 }
@@ -185,7 +198,7 @@ function HelpStatus({ visit, act, busy }: Props) {
   const answer = (agreed: boolean) => act('help/answer', { agreed })
   if (h.lab_agreed && h.doctor_agreed && h.new_time)
     return (
-      <Card className="border-[1.5px] border-brand">
+      <Card className="ring-2 ring-brand">
         <h2>{t('help.offer', { name: labelled(h) })}</h2>
         <p>{t('help.offerText')} <strong>{labelled(h)}, {clockTime(h.new_time)}</strong></p>
         <Button disabled={busy} onClick={() => answer(true)}>{t('help.yes')}</Button>
@@ -193,11 +206,8 @@ function HelpStatus({ visit, act, busy }: Props) {
       </Card>
     )
   return (
-    <Card className="overflow-hidden">
-      <div className="-mx-5 -mt-5 flex flex-col gap-3 bg-peacock p-5 text-white lg:-mx-7 lg:-mt-7 lg:px-7">
-        <Kolam points={row(2)} gap={52} you={1} dot="#fff" dotSize={6} width={3.5} />
-        <h2>{t('help.title')}</h2>
-      </div>
+    <Card className="!gap-5">
+      <Working title={t('help.title')} />
       <Steps items={[
         { state: 'done', title: t('help.asked'), text: t('help.askedText') },
         ...(visit.commitments.length
@@ -206,7 +216,7 @@ function HelpStatus({ visit, act, busy }: Props) {
           : []),
       ]} />
       <p className="text-sm text-muted">{t('help.still')}</p>
-      <Button look="quiet" disabled={busy} onClick={() => answer(false)}>{t('help.cancel')}</Button>
+      <Button look="secondary" size="desk" className="lg:self-start" disabled={busy} onClick={() => answer(false)}>{t('help.cancel')}</Button>
     </Card>
   )
 }
@@ -238,12 +248,10 @@ function MoveAnswer({ visit, notice, act, busy, error }: Props & { notice: Notic
   const at = when(String(notice.params.date), String(notice.params.slot))
   const yes = notice.kind === 'move_confirmed'
   return (
-    <Screen title={t('confirm.bar')} back="/" field={yes ? 'peacock' : 'turmeric'} art={yes && <HomeStage sign={named(visit.doctor)} />} hero={
-      <div role="alert" className="flex flex-col gap-3.5">
-        {yes && <Kolam points={row(1)} gap={84} you={0} dotSize={9} />}
-        <h1>{t(yes ? 'move.confirmed' : 'move.declined', { when: at })}</h1>
+    <Screen title={t('turn.bar')} hero={
+      <Banner live tone={yes ? 'good' : 'warn'} icon={yes ? 'check' : 'calendar'} title={t(yes ? 'move.confirmed' : 'move.declined', { when: at })}>
         <p>{t(yes ? 'move.confirmedText' : 'move.declinedText')}</p>
-      </div>
+      </Banner>
     } footer={
       <>
         <ErrorNote code={error} />
@@ -258,46 +266,77 @@ function MoveAnswer({ visit, notice, act, busy, error }: Props & { notice: Notic
   )
 }
 
-function Waiting(props: Props) {
-  const { visit, act, busy, error } = props
+/** What the patient can do at this moment. One card or note, and at most one filled button. */
+function useNow({ visit, act, busy }: Props) {
   const { t } = useTranslation()
-  const ahead = visit.estimate?.ahead ?? 0
-  const soon = ahead <= visit.return_when_ahead
   const out = visit.entry?.stepped_out
+  const near = t('turn.comeBackText', { room: visit.doctor.room })
+  const back = <Button disabled={busy} onClick={() => act('waiting', { stepped_out: false })}>{t('turn.imBack')}</Button>
+  if ((visit.estimate?.ahead ?? 0) <= visit.return_when_ahead)
+    return { soon: true, icon: 'bell' as const, title: t(out ? 'turn.comeBack' : 'turn.soon'), text: near, button: out && back }
+  if (!visit.allow_wait_elsewhere)
+    return { soon: false, icon: 'person' as const, title: t('error.must_wait_inside'), text: near, button: null }
+  return {
+    soon: false, icon: 'door' as const, title: t(out ? 'turn.steppedTitle' : 'turn.stepTitle'),
+    text: t('turn.step', { count: visit.return_when_ahead }),
+    button: out ? back : <Button disabled={busy} onClick={() => act('waiting', { stepped_out: true })}>{t('turn.stepOut')}</Button>,
+  }
+}
+
+function Waiting(props: Props) {
+  const { visit, error } = props
+  const { t } = useTranslation()
+  const wide = useWide()
+  const now = useNow(props)
   const openMove = visit.move?.status.startsWith('waiting')
-  const notes = soon
-    ? <Note icon="person" title={t('turn.moreTime')}>{t('turn.moreTimeText')}</Note>
-    : visit.allow_wait_elsewhere && (
-      <Note icon="bell" title={t(out ? 'turn.steppedTitle' : 'turn.stepTitle')}>
-        {t('turn.step', { count: visit.return_when_ahead })}
-      </Note>
-    )
-  return (
-    <Screen title={t('turn.bar')} back="/" field="kaavi" hero={<TurnHero visit={visit} />} art={
-      <QueueStage mode="queue" ahead={ahead} token={visit.token} sign={t('room', { room: visit.doctor.room })} />
-    } aside={notes} footer={
-      <>
-        <ErrorNote code={error} />
-        {out && <Button disabled={busy} onClick={() => act('waiting', { stepped_out: false })}>{t('turn.imBack')}</Button>}
-        {!openMove && <LinkButton look={out ? 'secondary' : 'primary'} to={`/visit/${visit.id}/options`}>{t('turn.options')}</LinkButton>}
-      </>
-    }>
+  const options = `/visit/${visit.id}/options`
+  const away = !visit.doctor.is_available && (
+    <Note tone="warn" icon="clock" title={t('turn.away', { doctor: named(visit.doctor) })}>{t('turn.awayText')}</Note>
+  )
+  const body = (
+    <>
       <News {...props} />
-      {soon && (
-        <div role="status" className="flex gap-3.5 rounded-[20px] bg-turmeric p-5 text-ink">
-          <Icon name="bell" />
-          <div className="flex flex-col gap-1">
-            <h2 className="!text-[1.625rem] !leading-[1.12]">{out ? t('turn.comeBack') : t('turn.ahead', { count: ahead })}</h2>
-            <span>{t('turn.comeBackText', { room: visit.doctor.room })}</span>
-          </div>
-        </div>
-      )}
-      {!visit.doctor.is_available && (
-        <Note tone="warn" icon="clock" title={t('turn.away', { doctor: named(visit.doctor) })}>{t('turn.awayText')}</Note>
-      )}
+      {away}
       {openMove && <MoveStatus {...props} />}
       {visit.help && <HelpStatus {...props} />}
+    </>
+  )
+  if (wide)
+    return (
+      <Screen title={t('turn.bar')} hero={<TurnHeading visit={visit} />} aside={
+        <>
+          <ErrorNote code={error} />
+          <NowCard live={now.soon} icon={now.icon} title={now.title}><p>{now.text}</p>{now.button}</NowCard>
+          <Card>
+            <h2>{t('turn.moreTime')}</h2><p className="text-muted">{t('turn.moreTimeText')}</p>
+            {!openMove && <LinkButton look="secondary" size="desk" to={options}>{t('turn.options')}</LinkButton>}
+          </Card>
+          <Card>
+            <h2>{t('turn.question')}</h2><p className="text-muted">{t('turn.questionText')}</p>
+            <LinkButton look="secondary" size="desk" to={`/visit/${visit.id}/ask`}>{t('ask.title')}</LinkButton>
+          </Card>
+        </>
+      }>
+        {body}
+        <QueueCard visit={visit} />
+        <YourDay visit={visit} />
+      </Screen>
+    )
+  return (
+    <Screen title={t('turn.bar')} footer={
+      <>
+        <ErrorNote code={error} />
+        {now.button}
+        {!openMove && <LinkButton look={now.button ? 'secondary' : 'primary'} to={options}>{t('turn.options')}</LinkButton>}
+      </>
+    }>
+      <TurnHeading visit={visit} />
+      {now.soon && <Note live tone="warn" icon="bell" title={now.title}>{now.text}</Note>}
+      {body}
+      <QueueCard visit={visit} />
       <YourDay visit={visit} />
+      {now.soon ? <Note icon="person" title={t('turn.moreTime')}>{t('turn.moreTimeText')}</Note>
+        : <Note icon={now.icon} title={now.title}>{now.text}</Note>}
     </Screen>
   )
 }
@@ -305,28 +344,32 @@ function Waiting(props: Props) {
 function Booked(props: Props) {
   const { visit, act, busy, error } = props
   const { t } = useTranslation()
+  const wide = useWide()
   const [asking, setAsking] = useState(false)
   const openMove = visit.move?.status.startsWith('waiting')
   const doctor = named(visit.doctor)
+  const arrived = visit.is_today && <LinkButton to={`/visit/${visit.id}/check-in`}>{t('booked.arrived')}</LinkButton>
+  const other = !openMove && <LinkButton look="secondary" to={`/visit/${visit.id}/options`}>
+    {visit.conflicts.length ? t('turn.options') : t('booked.move')}</LinkButton>
   return (
-    <Screen title={t('status.booked')} back="/" field="peacock" art={<HomeStage sign={doctor} />} hero={
-      <>
-        <Kolam points={row(1)} gap={92} you={0} dotSize={9} className="absolute -top-2 right-4 lg:hidden" />
-        <h1 className="max-w-[250px] lg:max-w-none">{t('booked.title', { time: clockTime(visit.slot) })}</h1>
-        <p>{when(visit.date, visit.slot)}<br />{doctorAndRoom(visit.doctor)}. {t('token', { token: visit.token })}</p>
-      </>
+    <Screen title={t('turn.bar')} hero={
+      <Banner tone="good" icon="check" title={t('booked.title', { time: clockTime(visit.slot) })}>
+        <p>{when(visit.date, visit.slot)}. {doctorAndRoom(visit.doctor)}. {t('token', { token: visit.token })}.</p>
+      </Banner>
     } aside={
       <>
-        <Card>
+        {wide && <ErrorNote code={error} />}
+        <Card className="!gap-5">
           <h2>{t('booked.onDay')}</h2>
           <Steps items={[
             { state: 'now', title: t('booked.s1'), text: t('booked.s1d') },
             { state: 'next', title: t('booked.s2'), text: t('booked.s2d') },
             { state: 'next', title: t('booked.s3', { doctor }), text: t('booked.s3d', { room: visit.doctor.room }) },
           ]} />
+          {wide && arrived}{wide && other}
         </Card>
         {asking ? (
-          <Card className="border-[1.5px] border-brand">
+          <Card className="ring-2 ring-brand">
             <h2>{t('booked.cancelTitle')}</h2>
             <p>{t('booked.cancelText', { time: when(visit.date, visit.slot) })}</p>
             <Button disabled={busy} onClick={() => act('cancel')}>{t('booked.cancelYes')}</Button>
@@ -334,14 +377,7 @@ function Booked(props: Props) {
           </Card>
         ) : <Button look="quiet" onClick={() => setAsking(true)}>{t('booked.cancel')}</Button>}
       </>
-    } footer={
-      <>
-        <ErrorNote code={error} />
-        {visit.is_today && <LinkButton to={`/visit/${visit.id}/check-in`}>{t('booked.arrived')}</LinkButton>}
-        {!openMove && <LinkButton look="secondary" to={`/visit/${visit.id}/options`}>
-          {visit.conflicts.length ? t('turn.options') : t('booked.move')}</LinkButton>}
-      </>
-    }>
+    } footer={!wide && <><ErrorNote code={error} />{arrived}{other}</>}>
       <News {...props} />
       {openMove && <MoveStatus {...props} />}
       {visit.help && <HelpStatus {...props} />}
@@ -353,18 +389,16 @@ function Booked(props: Props) {
 function Missed({ visit, act, busy, error }: Props) {
   const { t } = useTranslation()
   return (
-    <Screen title={t('turn.bar')} back="/" field="turmeric" hero={
-      <>
-        <h1>{t('missed.title')}</h1>
-        {visit.entry?.called_at && <p>{t('missed.text', { token: visit.token, time: clockTime(visit.entry.called_at) })}</p>}
-      </>
-    } footer={
+    <Screen title={t('turn.bar')} narrow footer={
       <>
         <ErrorNote code={error} />
         <Button disabled={busy} onClick={() => act('rejoin')}>{t('missed.rejoin')}</Button>
         {!visit.help && <Button look="secondary" disabled={busy} onClick={() => act('help', { topic: 'general' })}>{t('options.help')}</Button>}
       </>
     }>
+      <Banner tone="warn" icon="bell" title={t('missed.title')}>
+        {visit.entry?.called_at && <p>{t('missed.text', { token: visit.token, time: clockTime(visit.entry.called_at) })}</p>}
+      </Banner>
       <Card><h2>{t('missed.rejoinTitle')}</h2><p>{t('missed.rejoinText')}</p></Card>
       {visit.help && <HelpStatus visit={visit} act={act} busy={busy} error={error} />}
     </Screen>
@@ -406,7 +440,7 @@ export function VisitPage() {
   const { data: visit, error: loadError, reload, replace } = useLoad<Visit>(`my/visits/${id}`)
   const { busy, error, run } = useAction()
   useAlerts(visit)
-  if (!visit) return <Screen title={t('turn.bar')} back="/">{loadError ? <ErrorNote code={loadError} /> : <p>{t('loading')}</p>}</Screen>
+  if (!visit) return <Screen title={t('turn.bar')}>{loadError ? <ErrorNote code={loadError} /> : <p>{t('loading')}</p>}</Screen>
 
   const act: Act = async (path, body = {}) => {
     const ok = await run(async () => replace(await api<Visit>('POST', `my/visits/${id}/${path}`, body)))
@@ -417,19 +451,23 @@ export function VisitPage() {
   if (visit.state === 'called') return <YourTurn visit={visit} />
   if (visit.state === 'missed' && visit.status === 'checked_in') return <Missed {...props} />
   if (visit.state === 'in_room')
-    return <Screen title={t('turn.bar')} back="/" field="peacock"
-      hero={<TogetherHero title={t('now.inRoom', { doctor: named(visit.doctor) })} text={t('now.inRoomText')} />}>{null}</Screen>
+    return (
+      <Screen title={t('turn.bar')} narrow>
+        <Banner tone="brand" icon="door" title={t('now.inRoom', { doctor: named(visit.doctor) })}><p>{t('now.inRoomText')}</p></Banner>
+      </Screen>
+    )
   if (visit.status === 'completed' || visit.status === 'cancelled') {
     const done = visit.status === 'completed'
     return (
-      <Screen title={t(`status.${visit.status}`)} back="/" footer={
+      <Screen title={t(`status.${visit.status}`)} back="/" narrow footer={
         <>
           {done && !visit.has_feedback && <LinkButton to={`/visit/${id}/feedback`}>{t('done.feedback')}</LinkButton>}
-          <Button look={done && !visit.has_feedback ? 'quiet' : 'primary'} onClick={() => go('/')}>{t('done.home')}</Button>
+          <Button look={done && !visit.has_feedback ? 'secondary' : 'primary'} onClick={() => go('/')}>{t('done.home')}</Button>
         </>
       }>
-        <h1>{done ? t('done.title') : t('done.cancelled')}</h1>
-        {done && <p className="text-muted">{t('done.text')}</p>}
+        <Banner tone={done ? 'good' : 'info'} icon={done ? 'check' : 'calendar'} title={done ? t('done.title') : t('done.cancelled')}>
+          {done ? <p>{t('done.text')}</p> : <p>{when(visit.date, visit.slot)}. {doctorAndRoom(visit.doctor)}.</p>}
+        </Banner>
       </Screen>
     )
   }
@@ -438,6 +476,6 @@ export function VisitPage() {
   const answered = visit.move?.status.startsWith('waiting') || visit.help
   const moveNotice = visit.notifications.find((n) => !n.read && (n.kind === 'move_confirmed' || n.kind === 'move_declined'))
   if (moveNotice && !answered) return <MoveAnswer {...props} notice={moveNotice} />
-  if (delayNotice && !answered) return <DelayWarning {...props} notice={delayNotice} />
+  if (delayNotice && !answered) return <DelayWarning {...props} notice={delayNotice} reload={reload} />
   return visit.status === 'checked_in' ? <Waiting {...props} /> : <Booked {...props} />
 }

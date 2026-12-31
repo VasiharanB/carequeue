@@ -8,7 +8,7 @@ const en = {
   token: 'Token {{token}}',
   estimates: 'Times are estimates. We check them again if anything changes.',
 
-  nav: { label: 'Main', home: 'Home', settings: 'Settings' },
+  nav: { label: 'Main', home: 'Home', ask: 'Ask a question', settings: 'Settings' },
 
   signIn: {
     intro: 'Book a visit, follow your turn, and see your choices if the doctor is late.',
@@ -18,14 +18,19 @@ const en = {
     toCreate: 'New here? Create an account', toSignIn: 'I have an account',
     demo: 'Continue as {{name}} (demo)',
     demoNote: 'Demo clinic. Every person and visit here is made up.',
+    publicNote: 'A portfolio project, not a real clinic. Everyone here is made up. Please don’t enter real details.',
+    staffTitle: 'See the clinic’s side', staffText: 'Run the queue as reception, a doctor or the admin. This practice clinic is only yours.',
+    staffOpen: 'Open the staff side', both: 'Show both side by side',
   },
 
   home: {
-    headline: 'Wait less. Keep your day.', title: 'Which doctor do you need?',
+    headline: 'Know your turn. Keep your day.', title: 'Which doctor do you need?',
     yourVisits: 'Your visits', book: 'Book a visit', past: 'Past visits',
     away: 'Not available today',
     helpTitle: 'Not sure, or no phone?',
-    help: 'The front desk can book and check in for you. If this is an emergency, tell any staff member now.',
+    help: 'The front desk can book and check in for you.',
+    emergency: 'Is this an emergency?', emergencyText: 'Tell any staff member now. Do not wait for your turn.',
+    waiting_zero: 'Nobody waiting', waiting_one: '{{count}} person waiting', waiting_other: '{{count}} people waiting',
     settings: 'Language and accessibility',
   },
   status: {
@@ -35,13 +40,13 @@ const en = {
 
   time: {
     title: 'Choose a time', full: '{{time}} full', none: 'No free times on this day.',
-    later: 'See more days',
+    later: 'See more days', day: 'Day', morning: 'Morning', afternoon: 'Afternoon', yours: 'Your visit', pick: 'Choose a day and a time first.',
     note: 'This is your appointment time. The doctor may see you a little later. We show an estimate on the day.',
     continue: 'Continue', with: '{{time}} with {{doctor}}',
   },
 
   plan: {
-    bar: 'Your time',
+    bar: 'Your time', heading: 'Book with {{doctor}}',
     title: 'Do you need to leave by a certain time?',
     intro: 'You can skip this. If the doctor is delayed, we use it to show what the delay changes for you.',
     leave_by: 'I need to leave by', transport_at: 'My bus, train or ride leaves at',
@@ -85,7 +90,7 @@ const en = {
   },
 
   turn: {
-    bar: 'My turn', yourToken: 'Your token',
+    bar: 'My visit', yourToken: 'Your token is {{token}}.', place: 'Your place in the queue', next: 'Next', soon: 'Your turn is close', question: 'Have a question?', questionText: 'Ask about your turn, delays or checking in.',
     ahead_zero: 'You’re next', ahead_one: '{{count}} person before you', ahead_other: '{{count}} people before you',
     likely: 'Likely {{range}}', updated: 'Updated {{time}}', you: 'You',
     inside: 'Token {{token}} is with the doctor',
@@ -102,6 +107,7 @@ const en = {
   },
   now: {
     title: 'It’s your turn', go: 'Go to Room {{room}}', ready: '{{doctor}} is ready for you.',
+    lost: 'Can’t find the room?', lostText: 'Ask anyone at the front desk.',
     inRoom: 'You’re with {{doctor}}', inRoomText: 'We’ll ask how it went when you finish.',
   },
   missed: {
@@ -132,7 +138,7 @@ const en = {
     today: 'Today', noneLater: 'No later times are free in the next few days.',
     help: 'Ask reception to help', helpText: 'They can plan the rest of your visit with you.',
     helpTest: 'They can ask the doctor and the lab if this can go first: {{name}}.',
-    finish: 'Finish about', more: 'More times', fits: 'Fits your day', staff: 'Staff need to check',
+    finish: 'Finish with the doctor about', more: 'More times', fits: 'Fits your day', staff: 'Staff need to check',
     choose: 'Choose this', ask: 'Ask for help', worse: 'If you feel worse while waiting, tell any staff member straight away.',
     closed: 'You are not in the queue now, so there is nothing to change here.',
   },
@@ -178,8 +184,8 @@ const en = {
   },
   explain: {
     title: 'Not sure how these compare?', ask: 'Explain my options', again: 'Explain again', focus: 'What matters most today?',
-    others: 'My other appointments', yours: 'The choice is yours. Nothing changes until you choose below.',
-    finish: 'You may finish about {{range}}.', keeps_place: 'You keep token {{token}}.',
+    others: 'My other appointments', yours: 'The choice is yours. Nothing changes until you choose.',
+    finish: 'You may finish with the doctor about {{range}}.', keeps_place: 'You keep token {{token}}.',
     fits: 'This looks like it fits your day.', no_estimate: 'We can’t estimate a time right now. The front desk can help.',
     no_limits: 'You haven’t told us your plans, so we can’t check if it fits your day.',
     clear_leave_by: 'It looks clear of {{time}}, when you need to leave.', clear_transport_at: 'It looks clear of your ride at {{time}}.',
@@ -256,7 +262,6 @@ const en = {
     voice: 'Read messages aloud', voiceText: 'Where your phone supports the language',
     noVoice: 'This phone has no voice for this language.', test: 'Alerts will be read aloud.',
     vibrate: 'Vibrate for alerts', vibrateText: 'On phones that allow it',
-    solid: '3D pictures', solidText: 'Turn off for a plain drawing that uses less data',
   },
 
   error: {
@@ -269,6 +274,7 @@ const en = {
     visit_not_movable: 'This visit can’t be changed now.', request_already_open: 'You already have a request waiting for an answer.',
     request_closed: 'This request has already been answered.', queue_changed: 'The queue just changed. Here is the latest.',
     must_wait_inside: 'This clinic asks you to wait inside.', time_passed: 'That time has passed.',
+    demo_only: 'Accounts can’t be made in this demo.', cookies_off: 'Please allow cookies for this site, then load the page again.',
     not_found: 'We couldn’t find that.', not_checked_in: 'Please check in first.', permission_denied: 'Your account can’t do this.',
     feedback_given: 'You have already sent feedback for this visit.', visit_not_finished: 'You can send feedback after your visit.',
   },

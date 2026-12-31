@@ -1,0 +1,33 @@
+# One container for a public demo on a free host: the app, PostgreSQL and Redis together.
+# All data is made up and is thrown away on every restart, so there is nothing to back up and
+# no hosted database to expire. For anything else, use Dockerfile with separate services.
+FROM node:22-slim AS web
+WORKDIR /web
+COPY frontend/package*.json ./
+RUN npm ci
+COPY frontend/ ./
+RUN npm run build
+
+# The official PostgreSQL image, with Python and Redis copied from their official images.
+FROM postgres:16-trixie
+COPY --from=python:3.13-slim-trixie /usr/local /usr/local
+COPY --from=redis:7-bookworm /usr/local/bin/redis-server /usr/local/bin/redis-server
+RUN ldconfig && useradd --system --create-home app
+ENV PYTHONUNBUFFERED=1 FRONTEND_DIST=/app/web PGDATA=/home/app/pg POSTGRES_HOST=/tmp \
+    DEMO_MODE=true PUBLIC_DEMO=true
+WORKDIR /app/backend
+COPY backend/requirements.txt ./
+RUN pip install --no-cache-dir -r requirements.txt
+COPY backend/ ./
+COPY --from=web /web/dist /app/web
+RUN python -m compileall -q .
+USER app
+# The database is made while building, so a sleeping demo wakes faster. It listens on a local
+# socket only, never on the network.
+RUN initdb -U carequeue --auth=trust -E UTF8 --locale=C >/dev/null \
+    && printf "listen_addresses=''\nunix_socket_directories='/tmp'\nshared_buffers=32MB\nmax_connections=20\nfsync=off\n" >> "$PGDATA/postgresql.conf" \
+    && pg_ctl -w start >/dev/null && createdb -U carequeue -h /tmp carequeue \
+    && SECRET_KEY=build-only python manage.py migrate --noinput && pg_ctl -w -m fast stop
+EXPOSE 8000
+ENTRYPOINT []
+CMD ["sh", "start_demo.sh"]

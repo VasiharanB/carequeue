@@ -2,11 +2,8 @@ import { useEffect, type FormEvent, type ReactNode } from 'react'
 import { NavLink, Navigate, Route, Routes } from 'react-router'
 import { DEMO_PASSWORD, useConfig } from '../lib/config'
 import { SessionProvider, useAction, useLoad, useSession } from '../lib/session'
-import { clockTime } from '../lib/time'
 import type { Overview } from '../lib/types'
-import { Button, Chip, Icon } from '../ui'
-import { Kolam } from '../ui/Kolam'
-import { row } from '../ui/kolamLines'
+import { Button, Icon, Logo, type IconName } from '../ui'
 import { Admin } from './Admin'
 import { Desk } from './Desk'
 import { DelayNotice, Queues } from './Queues'
@@ -15,35 +12,47 @@ import { Requests } from './Requests'
 import { errorText } from './words'
 
 export const Panel = ({ title, children, className = '' }: { title?: ReactNode; children: ReactNode; className?: string }) => (
-  <section className={`flex flex-col gap-4 rounded-[20px] bg-white p-6 ${className}`}>
+  <section className={`flex min-w-0 flex-col gap-4 rounded-card bg-white p-5 shadow-card sm:p-6 ${className}`}>
     {title && <h2>{title}</h2>}{children}
   </section>
 )
 
 export const Problem = ({ code }: { code: string | null }) =>
   code && (
-    <p role="alert" className="flex gap-3 rounded-2xl bg-warn-soft p-4 font-bold text-warn"><Icon name="alert" />{errorText(code)}</p>
+    <p role="alert" className="flex gap-3 rounded-card bg-warn-soft p-4 font-semibold text-warn"><Icon name="alert" />{errorText(code)}</p>
   )
 
-export function Page({ title, sub, children }: { title: string; sub?: string; children: ReactNode }) {
-  const { user } = useSession()
+export function Page({ title, sub, actions, children }: { title: string; sub?: string; actions?: ReactNode; children: ReactNode }) {
   useEffect(() => {
     document.title = `${title} | CareQueue staff`
   }, [title])
   return (
-    <main className="mx-auto flex w-full max-w-[1280px] flex-1 flex-col gap-6 px-4 pt-7 pb-10 sm:px-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <main className="mx-auto flex w-full max-w-[1280px] min-w-0 flex-1 flex-col gap-6 px-4 pt-7 pb-10 sm:px-9 lg:pt-9">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-col gap-1"><h1>{title}</h1>{sub && <p className="text-muted">{sub}</p>}</div>
-        <Chip>Signed in as {user?.name}</Chip>
+        {actions && <div className="flex flex-wrap items-center gap-3">{actions}</div>}
       </div>
       {children}
     </main>
   )
 }
 
+/** One number with its name above it and what it is made of below */
+export const Tiles = ({ items }: { items: [name: string, value: string, note: string][] }) => (
+  <dl className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-4">
+    {items.map(([name, value, note]) => (
+      <div key={name} className="flex flex-col rounded-card bg-white px-4 py-4 shadow-card sm:px-6 sm:py-5">
+        <dt className="text-sm text-muted">{name}</dt>
+        <dd className="text-[2rem] leading-[1.3] font-bold">{value}</dd>
+        <dd className="text-sm text-muted">{note}</dd>
+      </div>
+    ))}
+  </dl>
+)
+
 export const Columns = ({ wide, side }: { wide: ReactNode; side: ReactNode }) => (
   <div className="flex flex-wrap items-start gap-6">
-    <div className="flex min-w-0 flex-[999_1_520px] flex-col gap-5">{wide}</div>
+    <div className="flex min-w-0 flex-[999_1_min(500px,100%)] flex-col gap-5">{wide}</div>
     <aside className="flex min-w-0 flex-[1_1_300px] flex-col gap-5">{side}</aside>
   </div>
 )
@@ -60,7 +69,7 @@ function SignIn() {
   }
   return (
     <main className="mx-auto flex min-h-dvh max-w-[440px] flex-col justify-center gap-5 px-5 py-10">
-      <Kolam points={row(3)} gap={56} dot="var(--color-brand)" you={2} width={3.5} dotSize={6} className="[&_.kolam-line]:stroke-peacock" />
+      <Logo size={56} />
       <div><h1>CareQueue staff</h1><p className="text-muted">Sign in to run your clinic’s queues.</p></div>
       {config?.demo && (
         <Panel title="Try the demo">
@@ -72,16 +81,16 @@ function SignIn() {
           <p className="text-sm text-muted">Every person and visit here is made up.</p>
         </Panel>
       )}
-      <Panel>
+      {config?.public ? <Problem code={error} /> : config && <Panel>
         <form onSubmit={submit} className="flex flex-col gap-4">
-          <label className="flex flex-col gap-2 font-bold">Username
+          <label className="flex flex-col gap-2 font-semibold">Username
             <input name="username" className="field" autoComplete="username" required /></label>
-          <label className="flex flex-col gap-2 font-bold">Password
+          <label className="flex flex-col gap-2 font-semibold">Password
             <input name="password" type="password" className="field" autoComplete="current-password" required /></label>
           <Problem code={error} />
           <Button type="submit" look={config?.demo ? 'secondary' : 'primary'} disabled={busy}>Sign in</Button>
         </form>
-      </Panel>
+      </Panel>}
     </main>
   )
 }
@@ -96,38 +105,44 @@ function Shell() {
   if (!overview) return null
   const role = user.role
   const requests = overview.moves + overview.helps
-  const links: [string, string, boolean][] = [
-    ['/staff', role === 'doctor' ? 'My patients' : 'Queues', true],
-    ['/staff/desk', 'Check-in', role === 'reception'],
-    ['/staff/requests', requests ? `Requests (${requests})` : 'Requests', role === 'reception'],
-    ['/staff/report', 'Overview', role !== 'doctor'],
-    ['/staff/admin', 'Admin', role === 'admin'],
+  const links: [string, IconName, string, boolean][] = [
+    ['/staff', 'list', role === 'doctor' ? 'My patients' : 'Queues', true],
+    ['/staff/desk', 'scan', 'Check-in', role === 'reception'],
+    ['/staff/requests', 'inbox', requests ? `Requests (${requests})` : 'Requests', role === 'reception'],
+    ['/staff/report', 'chart', 'Overview', role !== 'doctor'],
+    ['/staff/admin', 'settings', 'Admin', role === 'admin'],
   ]
   return (
-    <div className="flex min-h-dvh flex-col text-[1.0625rem]">
-      <header className="flex flex-wrap items-center gap-x-7 gap-y-2 bg-peacock px-4 py-3 text-white sm:px-8">
-        <span className="flex items-center gap-3"><Kolam points={row(2)} gap={24} width={2.5} dotSize={3.5} you={1} /><strong className="text-[1.4375rem]">CareQueue</strong></span>
-        <nav aria-label="Staff" className="flex flex-1 flex-wrap gap-x-6">
-          {links.filter((l) => l[2]).map(([to, text]) => (
+    <div className="flex min-h-dvh flex-col lg:flex-row">
+      <header className="on-dark flex-none bg-brand-dark text-white lg:w-60">
+       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 lg:sticky lg:top-0 lg:h-dvh lg:flex-col lg:flex-nowrap lg:items-stretch lg:gap-8 lg:overflow-y-auto lg:py-7">
+        <span className="flex items-center gap-3 text-2xl font-semibold lg:px-2"><Logo />CareQueue</span>
+        <nav aria-label="Staff" className="flex flex-wrap gap-1.5 max-lg:order-last max-lg:w-full lg:flex-col">
+          {links.filter((l) => l[3]).map(([to, icon, text]) => (
             <NavLink key={to} to={to} end={to === '/staff'} className={({ isActive }) =>
-              `flex min-h-11 items-center border-b-[3px] focus-visible:outline-white focus-visible:shadow-none ${isActive ? 'border-turmeric font-bold' : 'border-transparent'}`}>
-              {text}
+              `flex min-h-12 items-center gap-3 rounded-control px-4 ${isActive ? 'bg-brand font-semibold' : 'hover:bg-white/10'}`}>
+              <Icon name={icon} size={20} />{text}
             </NavLink>
           ))}
         </nav>
-        <span>{user.hospital.name}, {clockTime(overview.now)}</span>
-        <button type="button" onClick={signOut} className="min-h-11 font-bold underline underline-offset-4 focus-visible:outline-white focus-visible:shadow-none">Sign out</button>
+        <div className="ml-auto flex items-center gap-x-4 text-sm lg:mt-auto lg:ml-0 lg:flex-col lg:items-start lg:px-4">
+          <span className="max-sm:hidden">Signed in as {user.name}<br />{user.hospital.name}</span>
+          <button type="button" onClick={signOut} className="min-h-11 font-semibold underline underline-offset-4">Sign out</button>
+        </div>
+       </div>
       </header>
-      {!online && <p role="status" className="bg-warn-soft px-8 py-3 font-bold text-warn">Connection lost. Trying again. This page may be out of date.</p>}
+      <div className="flex min-w-0 flex-1 flex-col">
+      {!online && <p role="status" className="bg-warn-soft px-8 py-3 font-semibold text-warn">Connection lost. Trying again. This page may be out of date.</p>}
       <Routes>
         <Route index element={<Queues overview={overview} />} />
         <Route path="delay/:doctorId" element={<DelayNotice />} />
         <Route path="desk" element={<Desk overview={overview} />} />
-        <Route path="requests" element={<Requests />} />
+        <Route path="requests" element={<Requests now={overview.now} />} />
         <Route path="report" element={<Report />} />
         <Route path="admin" element={<Admin />} />
         <Route path="*" element={<Navigate to="/staff" replace />} />
       </Routes>
+      </div>
     </div>
   )
 }

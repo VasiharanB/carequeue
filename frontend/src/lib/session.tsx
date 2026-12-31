@@ -119,9 +119,10 @@ export function useLoad<T>(path: string | null) {
   }, [api, path])
   useEffect(reload, [reload, version])
   const replace = useCallback((value: T) => {
-    latest.current++
     setData(value)
-  }, [])
+    // Someone else may have changed the queue while this answer was on its way, so ask once more.
+    reload()
+  }, [reload])
   return { data, error, reload, replace }
 }
 

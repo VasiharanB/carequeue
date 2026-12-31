@@ -1,4 +1,5 @@
-import '@fontsource-variable/anek-tamil/standard.css'
+import '@fontsource-variable/figtree'
+import '@fontsource-variable/noto-sans-tamil'
 import './index.css'
 import './lib/i18n'
 import './lib/prefs'

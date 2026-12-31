@@ -8,7 +8,7 @@ from .. import clock
 from ..models import (
     AuditLog, DelayEvent, Doctor, Feedback, HelpRequest, QueueEntry, RescheduleRequest, User,
 )
-from ..services import booking, coordinate, queue
+from ..services import booking, coordinate, demo_space, queue
 from ..services.common import audit, publish
 from ..services.errors import RuleError
 from ..services.estimate import open_delay
@@ -57,12 +57,21 @@ class Overview(StaffView):
                     "delay": present.delay(DelayEvent.objects.filter(doctor=d, date=date, cleared_at=None).first()),
                 }
             )
-        data = {"now": clock.now(), "doctors": rows, "moves": 0, "helps": 0}
+        first = (
+            QueueEntry.objects.filter(doctor__in=self.doctors(), date=date, state="waiting")
+            .select_related("doctor", "appointment").order_by("checked_in_at", "id").first()
+        )
+        data = {
+            "now": clock.now(), "doctors": rows, "moves": 0, "helps": 0, "oldest_request": None,
+            "longest_wait": first and {
+                "token": first.appointment.token, "doctor": first.doctor.name, "since": first.checked_in_at,
+            },
+        }
         if request.user.role != "doctor":
-            data["moves"] = RescheduleRequest.objects.filter(doctor__in=self.doctors(), status="waiting_staff").count()
-            data["helps"] = HelpRequest.objects.filter(
-                appointment__doctor__in=self.doctors(), resolved_at=None
-            ).count()
+            moves = RescheduleRequest.objects.filter(doctor__in=self.doctors(), status="waiting_staff")
+            helps = HelpRequest.objects.filter(appointment__doctor__in=self.doctors(), resolved_at=None)
+            asked = [*moves.values_list("created_at", flat=True), *helps.values_list("created_at", flat=True)]
+            data |= {"moves": len(moves), "helps": len(helps), "oldest_request": min(asked, default=None)}
         if request.user.role == "reception":
             data["checkin_code"] = request.user.hospital.checkin_code
         return Response(data)
@@ -378,7 +387,7 @@ class Accounts(AdminView):
         return Response(
             [
                 {
-                    "id": u.id, "name": u.display_name, "username": u.username, "role": u.role,
+                    "id": u.id, "name": u.display_name, "username": demo_space.plain(u.username), "role": u.role,
                     "is_active": u.is_active,
                     "can_set_priority": u.doctor.can_set_priority if hasattr(u, "doctor") else None,
                 }
@@ -399,5 +408,5 @@ class Accounts(AdminView):
         if "can_set_priority" in d and hasattr(person, "doctor"):
             person.doctor.can_set_priority = d["can_set_priority"]
             person.doctor.save(update_fields=["can_set_priority"])
-        audit(request.user, "account_changed", account=person.username, **d)
+        audit(request.user, "account_changed", account=demo_space.plain(person.username), **d)
         return self.get(request)

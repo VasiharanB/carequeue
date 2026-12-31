@@ -42,6 +42,7 @@ class UpdatesConsumer(AsyncJsonWebsocketConsumer):
 
     @database_sync_to_async
     def _doctors(self):
+        clock.use(self.user.hospital)
         return frozenset(
             Appointment.objects.filter(
                 patient__user=self.user, date__gte=clock.today(), status__in=["booked", "checked_in"]

@@ -1,0 +1,14 @@
+# The free public demo on Render. Everything runs in one container, with made-up data only.
+services:
+  - type: web
+    name: carequeue
+    runtime: docker
+    dockerfilePath: ./Dockerfile.demo
+    plan: free
+    region: singapore
+    healthCheckPath: /api/health
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: HTTPS
+        value: "true"

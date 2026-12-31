@@ -171,6 +171,8 @@ export interface Overview {
   doctors: (Doctor & { waiting: number; delay: Delay | null })[]
   moves: number
   helps: number
+  longest_wait: { token: number; doctor: string; since: string } | null
+  oldest_request: string | null
   checkin_code?: string
 }
 

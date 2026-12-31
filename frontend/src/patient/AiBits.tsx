@@ -20,7 +20,7 @@ export function Source({ reply }: { reply: AiReply<unknown> }) {
       {why && <p className="text-muted">{t(`ai.reason.${reply.reason_code}` as 'ai.reason.error', { defaultValue: t('ai.reason.error') })}</p>}
       {ai && reply.sent !== null && (
         <details>
-          <summary className="flex min-h-11 cursor-pointer items-center font-bold underline underline-offset-4">{t('ai.seen')}</summary>
+          <summary className="flex min-h-11 cursor-pointer items-center font-semibold underline underline-offset-4">{t('ai.seen')}</summary>
           <p className="pb-2 text-muted">{t('ai.seenText')}</p>
           <pre lang="en" tabIndex={0} className="max-h-60 overflow-auto rounded-xl bg-neutral-soft p-3 text-[0.8125rem] whitespace-pre-wrap">{JSON.stringify(reply.sent, null, 1)}</pre>
         </details>
@@ -37,7 +37,7 @@ export function ReadAloud({ text }: { text: string }) {
     <div className="flex flex-col gap-1">
       <Button look="quiet" size="desk" className="self-start !px-0" onClick={() => (state === 'reading' ? stop() : read(text))}>
         {state === 'reading' ? t('voice.stopReading') : t('voice.read')}</Button>
-      {state === 'noVoice' && <p role="status" className="text-sm font-bold">{t('settings.noVoice')}</p>}
+      {state === 'noVoice' && <p role="status" className="text-sm font-semibold">{t('settings.noVoice')}</p>}
     </div>
   )
 }

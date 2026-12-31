@@ -21,7 +21,7 @@ function ClinicRules() {
   if (!rules) return null
   const change = (part: Partial<Rules>) => { setRules({ ...rules, ...part }); setSaved(false) }
   const number = (key: 'return_when_ahead' | 'late_grace_minutes' | 'rejoin_after', text: string, min: number, max: number) => (
-    <label className="flex flex-col gap-2 font-bold">{text}
+    <label className="flex flex-col gap-2 font-semibold">{text}
       <input type="number" min={min} max={max} className="field" value={rules[key]} onChange={(e) => change({ [key]: Number(e.target.value) })} /></label>
   )
   return (
@@ -33,7 +33,7 @@ function ClinicRules() {
       {number('rejoin_after', 'After a missed call, rejoin behind this many', 0, 10)}
       <Problem code={error} />
       <Button size="desk" disabled={busy} onClick={() => run(() => api('PUT', 'staff/settings', rules)).then(setSaved)}>Save rules</Button>
-      {saved && <p role="status" className="font-bold text-good">Saved</p>}
+      {saved && <p role="status" className="font-semibold text-good">Saved</p>}
     </Panel>
   )
 }

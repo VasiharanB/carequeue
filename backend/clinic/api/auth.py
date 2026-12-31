@@ -5,6 +5,7 @@ from rest_framework.authentication import BaseAuthentication, get_authorization_
 from rest_framework.exceptions import AuthenticationFailed
 from rest_framework.permissions import BasePermission
 
+from .. import clock
 from ..models import AccessToken
 
 TOKEN_LIFE = timedelta(hours=12)
@@ -16,7 +17,10 @@ def user_for_key(key):
         .filter(key_hash=AccessToken.hash(key), expires_at__gt=timezone.now(), user__is_active=True)
         .first()
     )
-    return token and token.user
+    if not token:
+        return None
+    clock.use(token.user.hospital)
+    return token.user
 
 
 def issue(user):

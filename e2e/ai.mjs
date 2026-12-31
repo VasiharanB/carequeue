@@ -88,7 +88,7 @@ try {
   }
   await desk.getByRole('checkbox').check()
   await approve.click()
-  await see(desk, 'About 40 minutes late')
+  await see(desk, '40 min late')
 
   // Explaining the options
   const phone = await open(`/visit/${visit.id}`, { session: { patient: me } })

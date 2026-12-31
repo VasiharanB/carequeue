@@ -34,6 +34,16 @@ class Access(Story, TestCase):
     def test_doctor_sees_only_their_own_queue(self):
         self.assertEqual(self.doc.get(f"/api/staff/doctors/{self.other.id}/queue").status_code, 404)
 
+    def test_waiting_numbers_match_the_queue(self):
+        self.assertEqual([d["waiting"] for d in self.patient.get("/api/doctors").data], [4, 1, 1, 0])
+        self.check_in()
+        self.assertEqual(self.patient.get("/api/doctors").data[0]["waiting"], 5)
+        seen = self.desk.get("/api/staff/overview").data
+        self.assertEqual((seen["longest_wait"]["token"], seen["longest_wait"]["doctor"]), (12, "Doctor A"))
+        self.assertIsNone(seen["oldest_request"])
+        self.assertEqual(self.my("/help", {"topic": "general"}).status_code, 200)
+        self.assertEqual(self.desk.get("/api/staff/overview").data["oldest_request"], seen["now"])
+
     def test_reception_cannot_open_admin_pages(self):
         for path in ("audit", "settings", "accounts"):
             self.assertEqual(self.desk.get(f"/api/staff/{path}").status_code, 403, path)

@@ -1,7 +1,7 @@
 import i18n from '../lib/i18n'
 import { clockTime, dayName } from '../lib/time'
 import type { Clash, Doctor, Visit } from '../lib/types'
-import { doctorLane, type Lane, type Limit } from '../ui'
+import { doctorLane, type Lane, type Limit } from '../ui/Timeline'
 import { minutes } from '../lib/time'
 
 const tamil = () => i18n.language === 'ta'

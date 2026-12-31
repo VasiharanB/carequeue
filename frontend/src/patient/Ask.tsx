@@ -5,10 +5,10 @@ import { type AiReply, type Point } from '../lib/ai'
 import { useAction, useLoad, useSession } from '../lib/session'
 import { clockTime } from '../lib/time'
 import type { Visit, VisitBrief } from '../lib/types'
-import { Button, ErrorNote, LinkButton, Note } from '../ui'
+import { Button, Card, ErrorNote, Icon, LinkButton, Note } from '../ui'
 import { pointText, ReadAloud, Source } from './AiBits'
 import { Dictate } from './Dictate'
-import { Screen } from './PatientApp'
+import { Heading, Screen } from './PatientApp'
 import { doctorAndRoom, when } from './words'
 
 interface Data { topic: string; points: Point[]; navigation: string | null; needs_visit: boolean; as_of: string | null }
@@ -52,21 +52,30 @@ function Talk({ visitId, first, choose }: { visitId: number | null; first?: stri
     time: [`/visit/${visitId}/time`, t('day.add')], settings: ['/settings', t('home.settings')],
   }
   return (
-    <Screen title={t('ask.title')} back={from ?? (visitId ? `/visit/${visitId}` : '/')} noAsk>
-      <h1>{t('ask.heading')}</h1>
-      <p className="text-muted">{t('ask.intro')}</p>
+    <Screen title={t('ask.title')} back={from ?? (visitId ? `/visit/${visitId}` : '/')} noAsk hero={<Heading title={t('ask.heading')}>{t('ask.intro')}</Heading>} aside={
+      <>
+        <Card>
+          <h2 id="ask-topics">{t('ask.topics')}</h2>
+          {(['checkIn', 'ahead', 'miss', 'plans'] as const).map((key) => (
+            <Button key={key} look="secondary" size="desk" className="!justify-between gap-3 !px-4 !text-left" disabled={busy} onClick={() => ask(t(`ask.topic.${key}`))}>
+              <span className="min-w-0">{t(`ask.topic.${key}`)}</span><Icon name="next" size={20} /></Button>
+          ))}
+        </Card>
+        <Note icon="bell" title={t('ask.human')}>{t('ask.humanText')}</Note>
+      </>
+    }>
       {visitId && !v && <ErrorNote code={visit.error} />}
-      <ol role="log" aria-label={t('ask.log')} className="flex flex-col gap-5">
+      <ol role="log" aria-label={t('ask.log')} className="flex flex-col gap-5 empty:hidden">
         {turns.map(({ id, question, facts: then, reply }) => {
           const { data } = reply
           const page = data.navigation ? pages[data.navigation] : null
           return (
             <li key={id} className="flex flex-col gap-3">
-              <p className="self-end rounded-[20px] rounded-br-md bg-peacock px-4 py-3 text-white">{question}</p>
-              <div className="flex flex-col gap-3 rounded-[20px] rounded-tl-md bg-white p-5">
-                {data.points.map((p, i) => <p key={p.key + i} className={i ? '' : 'text-lg font-bold'}>{pointText('answers', p)}</p>)}
+              <p className="self-end rounded-card rounded-br-sm bg-brand px-4 py-3 text-white">{question}</p>
+              <div className="flex flex-col gap-3 rounded-card rounded-tl-sm bg-white p-5 shadow-card lg:mr-16">
+                {data.points.map((p, i) => <p key={p.key + i} className={i ? '' : 'font-semibold'}>{pointText('answers', p)}</p>)}
                 {data.as_of && <p className="text-sm text-muted">{t('turn.updated', { time: clockTime(data.as_of) })}</p>}
-                {data.as_of && then !== facts && <p className="font-bold text-warn">{t('ask.old')}</p>}
+                {data.as_of && then !== facts && <p className="font-semibold text-warn">{t('ask.old')}</p>}
                 {data.needs_visit && visits?.map((v) => (
                   <Button key={v.id} look="secondary" onClick={() => choose(v.id, question)}>{when(v.date, v.slot)}, {doctorAndRoom(v.doctor)}</Button>
                 ))}
@@ -79,8 +88,8 @@ function Talk({ visitId, first, choose }: { visitId: number | null; first?: stri
           )
         })}
       </ol>
-      <form onSubmit={submit} className="flex flex-col gap-3">
-        <label className="flex flex-col gap-2 font-bold">{t('ask.label')}
+      <form onSubmit={submit} className="flex flex-col gap-3 rounded-card bg-white p-5 shadow-card lg:p-7">
+        <label className="flex flex-col gap-2 font-semibold">{t('ask.label')}
           <textarea ref={box} rows={3} maxLength={300} className="field" value={text} onChange={(e) => setText(e.target.value)} aria-describedby="ask-hint" />
         </label>
         <p id="ask-hint" className="text-sm text-muted">{t('ask.hint')}</p>
@@ -88,13 +97,6 @@ function Talk({ visitId, first, choose }: { visitId: number | null; first?: stri
         <ErrorNote code={error} />
         <Button type="submit" disabled={busy || !text.trim()}>{busy ? t('ai.working') : t('ask.send')}</Button>
       </form>
-      <section className="flex flex-col gap-2" aria-labelledby="ask-topics">
-        <h2 id="ask-topics">{t('ask.topics')}</h2>
-        {(['checkIn', 'ahead', 'miss', 'plans'] as const).map((key) => (
-          <Button key={key} look="secondary" className="!justify-start !text-left" disabled={busy} onClick={() => ask(t(`ask.topic.${key}`))}>{t(`ask.topic.${key}`)}</Button>
-        ))}
-      </section>
-      <Note icon="person" title={t('ask.human')}>{t('ask.humanText')}</Note>
     </Screen>
   )
 }

@@ -41,7 +41,7 @@ export function Numbers({ facts }: { facts: string }) {
   return (
     <Panel title="Explain today’s numbers">
       <div className="flex flex-wrap items-end gap-3">
-        <label className="flex flex-[1_1_300px] flex-col gap-2 font-bold">Question
+        <label className="flex flex-[1_1_300px] flex-col gap-2 font-semibold">Question
           <select className="field" value={question} disabled={busy} onChange={(e) => { setQuestion(e.target.value); clear() }}>
             {questions.map(([key, text]) => <option key={key} value={key}>{text}</option>)}
           </select></label>
@@ -49,11 +49,11 @@ export function Numbers({ facts }: { facts: string }) {
       </div>
       <Problem code={error} />
       <div role="status" className="flex flex-col gap-3 empty:hidden">
-        {outdated && !busy && <p className="font-bold text-warn">The numbers changed. Ask again for the latest.</p>}
+        {outdated && !busy && <p className="font-semibold text-warn">The numbers changed. Ask again for the latest.</p>}
         {reply?.data.insights.map((i) => {
           const [text, source] = describe(i)
           return (
-            <div key={i.evidence} className="flex flex-col gap-1 border-l-4 border-turmeric pl-4">
+            <div key={i.evidence} className="flex flex-col gap-1 border-l-4 border-brand pl-4">
               <strong>{text}</strong><span>Worth checking: {checks[i.check]}</span>
               <span className="text-sm text-muted">{source}. Read at {clockTime(reply.data.as_of)}.</span>
             </div>
@@ -100,7 +100,7 @@ export function FeedbackThemes() {
   return (
     <Panel title="Themes in feedback">
       <div className="flex flex-wrap items-end gap-3">
-        <label className="flex flex-[1_1_300px] flex-col gap-2 font-bold">Feedback from
+        <label className="flex flex-[1_1_300px] flex-col gap-2 font-semibold">Feedback from
           <select className="field" value={period} disabled={busy} onChange={(e) => { setPeriod(e.target.value as Period); setFixes({}); setAgreed(false); clear() }}>
             <option value="sample">A made-up sample, for the demo</option><option value="today">Today</option>
             <option value="week">The last 7 days</option><option value="month">The last 30 days</option>
@@ -119,7 +119,7 @@ export function FeedbackThemes() {
             {data.total > 0 && data.total < 10 && <p className="text-warn">This is a very small sample. Read the comments themselves.</p>}
           </div>
           {needsReview && (
-            <div className="flex flex-col gap-3 rounded-2xl border-[1.5px] border-peacock p-4">
+            <div className="flex flex-col gap-3 rounded-card border-[1.5px] border-control p-4">
               <p>{reply.reason_code === 'changed' ? 'New feedback arrived. Read the comments again before sending them.' : 'Anyone can type a comment, so read them below before they go to Gemini.'}</p>
               <label className="flex min-h-12 items-center gap-3"><input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
                 These comments are made up and name nobody</label>
@@ -131,18 +131,18 @@ export function FeedbackThemes() {
               {counts.map((x) => (
                 <li key={x.theme} className="flex flex-col gap-1">
                   <span className="flex justify-between gap-3"><strong>{themeNames[x.theme][0]}</strong><span>{x.count} of {sorted.length}, {x.percent}%</span></span>
-                  <span className="h-3 rounded-r-md bg-peacock" aria-hidden="true" style={{ width: `${x.percent}%` }} />
+                  <span className="h-3 rounded-md bg-brand" aria-hidden="true" style={{ width: `${x.percent}%` }} />
                   <span className="text-sm text-muted">Worth checking: {themeNames[x.theme][1]}</span>
                 </li>
               ))}
             </ul>
           )}
-          {fixed > 0 && <p className="font-bold">Recounted with {fixed} of your corrections. They stay on this page only.</p>}
+          {fixed > 0 && <p className="font-semibold">Recounted with {fixed} of your corrections. They stay on this page only.</p>}
           {reply.reason_code === 'no_comments' ? <p>There are no comments to sort for this period.</p>
             : !needsReview && <AiSource reply={reply} fallback="Themes are not available. The counts above are still right, and you can sort comments by hand below." />}
           {data.comments.length > 0 && (
             <details open={needsReview || !data.themes || undefined}>
-              <summary className="flex min-h-11 cursor-pointer items-center font-bold underline underline-offset-4">Read and correct the comments</summary>
+              <summary className="flex min-h-11 cursor-pointer items-center font-semibold underline underline-offset-4">Read and correct the comments</summary>
               <ul className="flex flex-col divide-y divide-line">
                 {data.comments.map((c, n) => (
                   <li key={c.ref} className="flex flex-wrap items-center gap-3 py-3">

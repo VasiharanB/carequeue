@@ -3,6 +3,8 @@ import { call } from './api'
 
 export interface Config {
   demo: boolean
+  /** Open to anyone: a private made-up clinic for each visitor, and no real accounts. */
+  public: boolean
   now: string
   checkin_code?: string
   hospital?: { name: string; name_ta: string }

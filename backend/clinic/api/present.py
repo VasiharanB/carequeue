@@ -2,7 +2,7 @@
 
 from .. import clock
 from ..models import QueueEntry, RescheduleRequest
-from ..services import recovery
+from ..services import demo_space, recovery
 from ..services.estimate import DayPlan, open_delay
 
 
@@ -13,7 +13,7 @@ def hm(time):
 def user(u):
     data = {
         "id": u.id,
-        "username": u.username,
+        "username": demo_space.plain(u.username),
         "name": u.display_name,
         "role": u.role,
         "language": u.language,

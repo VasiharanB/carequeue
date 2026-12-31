@@ -37,7 +37,7 @@ export function Explain({ visit, options }: { visit: Visit; options: Option[] })
   const choose = (key: Focus) => { setFocus(focus === key ? 'any' : key); clear() }
   return (
     <section ref={box} id="explain" aria-labelledby="explain-title">
-      <Card className="border-[1.5px] border-peacock">
+      <Card>
         <h2 id="explain-title">{t('explain.title')}</h2>
         {plans.length > 1 && (
           <div role="group" aria-labelledby="explain-focus" className="flex flex-col gap-2">
@@ -45,20 +45,20 @@ export function Explain({ visit, options }: { visit: Visit; options: Option[] })
             <div className="flex flex-wrap gap-2">
               {plans.map(([key, name]) => (
                 <button key={key} type="button" aria-pressed={focus === key} disabled={busy} onClick={() => choose(key)}
-                  className={`min-h-11 rounded-full border-[1.5px] px-4 py-1.5 font-bold ${focus === key ? 'border-peacock bg-peacock text-white' : 'border-control bg-white'}`}>{name}</button>
+                  className={`min-h-11 rounded-full border-[1.5px] px-4 py-1.5 font-semibold ${focus === key ? 'border-brand bg-brand text-white' : 'border-control bg-white'}`}>{name}</button>
               ))}
             </div>
           </div>
         )}
-        <Button look="secondary" disabled={busy} onClick={() => ask(`my/visits/${visit.id}/recovery/explain`, { locale: i18n.language, focus })}>
+        <Button look="secondary" className="lg:self-start" disabled={busy} onClick={() => ask(`my/visits/${visit.id}/recovery/explain`, { locale: i18n.language, focus })}>
           {busy ? t('ai.working') : reply || outdated ? t('explain.again') : t('explain.ask')}
         </Button>
         <ErrorNote code={error} />
         <div role="status" className="flex flex-col gap-4">
-          {outdated && !busy && <p className="font-bold text-warn">{t('ai.outdated')}</p>}
+          {outdated && !busy && <p className="font-semibold text-warn">{t('ai.outdated')}</p>}
           {reply?.data.options.map((o) => (
-            <div key={o.kind} className="flex flex-col gap-1.5 border-l-4 border-turmeric pl-4">
-              <h3 className="font-bold">{names[o.kind]}</h3>
+            <div key={o.kind} className="flex flex-col gap-1.5 border-l-4 border-brand pl-4">
+              <h3 className="font-semibold">{names[o.kind]}</h3>
               <ul className="flex flex-col gap-1">{o.points.map((p) => <li key={p.key}>{pointText('explain', p)}</li>)}</ul>
             </div>
           ))}

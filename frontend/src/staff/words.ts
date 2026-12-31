@@ -2,6 +2,8 @@
 import { clockTime } from '../lib/time'
 import type { Clash } from '../lib/types'
 
+export const minutesSince = (then: string, now: string) => Math.max(0, Math.round((Date.parse(now) - Date.parse(then)) / 60000))
+
 export const limitText = (l: { kind: Clash['kind']; time: string }) =>
   ({
     leave_by: `Leaves by ${clockTime(l.time)}`,
@@ -29,6 +31,7 @@ const errors: Record<string, string> = {
   permission_denied: 'Your account cannot do this.',
   wrong_sign_in: 'That username or password is not right.',
   throttled: 'Too many tries. Wait a minute.',
+  cookies_off: 'Please allow cookies for this site, then load the page again.',
   own_account: 'You cannot switch off your own account.',
   already_checked_in: 'This person is already checked in.',
   invalid: 'Please check what you entered.',

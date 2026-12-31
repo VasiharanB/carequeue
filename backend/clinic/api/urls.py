@@ -6,6 +6,7 @@ from . import views_shared as shared
 from . import views_staff as staff
 
 urlpatterns = [
+    path("health", shared.Health.as_view()),
     path("config", shared.Config.as_view()),
     path("demo", shared.Demo.as_view()),
     path("auth/login", shared.Login.as_view()),

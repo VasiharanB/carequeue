@@ -1,13 +1,11 @@
 import { useEffect, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, NavLink, Route, Routes, useLocation } from 'react-router'
+import { Link, Route, Routes, useLocation } from 'react-router'
 import i18n, { setLanguage } from '../lib/i18n'
 import { SessionProvider, useLoad, useSession } from '../lib/session'
 import type { VisitBrief } from '../lib/types'
 import { useWide } from '../lib/wide'
-import { fields, Icon, Note, type Field } from '../ui'
-import { Kolam } from '../ui/Kolam'
-import { diamond, row } from '../ui/kolamLines'
+import { Icon, Logo, Note } from '../ui'
 import { Ask } from './Ask'
 import { ChooseTime, Home, Plan } from './Booking'
 import { CheckIn, Feedback, Settings } from './Extras'
@@ -15,24 +13,29 @@ import { Confirm, Options } from './Options'
 import { SignIn } from './SignIn'
 import { VisitPage } from './VisitPage'
 
-// Remembered between pages, so the queue link does not blink while visits load again.
+// Remembered between pages, so the visit link does not blink while visits load again.
 let known: { user: number; visits: VisitBrief[] } | null = null
 
-/** Website header links. The queue link appears once there is a visit to follow. */
-function MainNav() {
+/** Website header links. The visit link appears once there is a visit to follow. */
+function MainNav({ ask }: { ask: string }) {
   const { t } = useTranslation()
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const user = useSession().user!.id
   const { data } = useLoad<VisitBrief[]>('my/visits')
   useEffect(() => { if (data) known = { user, visits: data } }, [data, user])
   const visits = data ?? (known?.user === user ? known.visits : null)
   const live = visits?.find((v) => v.status === 'checked_in') ?? visits?.find((v) => v.status === 'booked')
-  const links = [['/', t('nav.home')], ...(live ? [[`/visit/${live.id}`, t('turn.bar')]] : []), ['/settings', t('nav.settings')]]
+  const asking = pathname.endsWith('/ask')
+  const links: [string, string, boolean][] = [
+    ['/', t('nav.home'), pathname === '/' || pathname.startsWith('/book/')],
+    ...(live ? [[`/visit/${live.id}`, t('turn.bar'), !asking && pathname.startsWith(`/visit/${live.id}`)] as [string, string, boolean]] : []),
+    [ask, t('nav.ask'), asking], ['/settings', t('nav.settings'), pathname === '/settings'],
+  ]
   return (
     <nav aria-label={t('nav.label')} className="flex gap-1">
-      {links.map(([to, name]) => (
-        <NavLink key={to} to={to} end aria-current={pathname === to ? 'page' : undefined}
-          className={({ isActive }) => `flex min-h-12 items-center border-b-[3px] px-3.5 font-bold ${isActive ? 'border-current' : 'border-transparent hover:border-current/40'}`}>{name}</NavLink>
+      {links.map(([to, name, here]) => (
+        <Link key={to} to={to} state={to === ask && !asking ? { from: pathname + search } : undefined} aria-current={here ? 'page' : undefined}
+          className={`flex min-h-12 items-center rounded-control px-4 ${here ? 'font-semibold text-brand' : 'hover:bg-neutral-soft'}`}>{name}</Link>
       ))}
     </nav>
   )
@@ -42,114 +45,98 @@ const wrap = 'lg:mx-auto lg:w-[min(1240px,100%-80px)]'
 const wrapNarrow = 'lg:mx-auto lg:w-[min(760px,100%-80px)]'
 
 /**
- * One page. On a phone: header, scrolling body, and a footer that holds the actions.
- * From 1024 px it is a website: in a colour field the words and actions sit left and the
- * 3D picture right, and `aside` becomes a second column.
+ * One page. On a phone: a header, a scrolling body, and a footer that holds the actions.
+ * From 1024 px it is a website: `hero` runs across the page, `aside` is a second column,
+ * and the actions follow the words instead of sticking to the window.
  */
-export function Screen({ title, back, children, footer, field, hero, art, aside, narrow, noAsk }: {
-  title: string; back?: string; children: ReactNode; footer?: ReactNode
-  /** The colour field at the top: red for the queue, peacock when settled, turmeric when it needs your eye. */
-  field?: Field; hero?: ReactNode
-  /** Shown beside the words on wide screens only. */
-  art?: ReactNode
-  aside?: ReactNode
-  narrow?: boolean; noAsk?: boolean
+export function Screen({ title, back, children, footer, hero, aside, narrow, noAsk }: {
+  title: string; back?: string; children?: ReactNode; footer?: ReactNode
+  hero?: ReactNode; aside?: ReactNode; narrow?: boolean; noAsk?: boolean
 }) {
   const { t } = useTranslation()
   const wide = useWide()
   const { online, user } = useSession()
   const { pathname, search } = useLocation()
-  const visit = pathname.match(/^\/visit\/\d+/)?.[0] ?? ''
+  const ask = `${pathname.match(/^\/visit\/\d+/)?.[0] ?? ''}/ask`
   useEffect(() => {
     document.title = `${title} | CareQueue`
     scrollTo(0, 0)
   }, [title, pathname])
-  const ask = user && !noAsk && (
-    <Link to={`${visit}/ask`} state={{ from: pathname + search }} aria-label={t('ask.title')}
-      className="relative z-10 flex min-h-11 flex-none items-center rounded-full border-[1.5px] border-control bg-white px-4 font-bold text-ink hover:bg-neutral-soft">{t('ask.open')}</Link>
+  const inner = narrow ? wrapNarrow : wrap
+  const actions = footer && (
+    <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center lg:[&>[role=alert]]:w-full">{footer}</div>
   )
-  const inner = narrow || !field ? wrapNarrow : wrap
-  const actionsInField = wide && !!field
   return (
-    <div className="patient mx-auto flex min-h-dvh w-full max-w-[480px] flex-col bg-page sm:shadow-[0_0_0_1px_var(--color-line)] lg:max-w-none lg:shadow-none">
-      <div className={`relative overflow-hidden ${field ? `on-field ${fields[field]} ${field === 'turmeric' ? '' : 'on-dark'}` : ''}`}>
-        {wide ? (
-          <>
-            <header className={`relative z-10 flex min-h-[76px] items-center gap-4 ${wrap}`}>
-              <Link to="/" className="mr-auto flex min-h-12 items-center gap-2.5 text-2xl font-extrabold">
-                <Kolam points={row(2)} gap={26} width={2.6} dotSize={3.5} you={1} line="currentColor" dot="currentColor"
-                  youDot={field === 'turmeric' ? 'var(--color-brand)' : undefined} />CareQueue
-              </Link>
-              {user ? <MainNav /> : <LanguageSwitch />}
-              {ask}
-            </header>
-            {back && (
-              <div className={wrap}>
-                <Link to={back} className="-ml-1 inline-flex min-h-11 items-center gap-1 pr-3 font-bold">
-                  <Icon name="back" />{t('back')}
-                </Link>
-              </div>
-            )}
-          </>
-        ) : (
-          <header className="flex min-h-16 items-center gap-1 py-2 pr-5 pl-2">
-            {back ? (
-              <Link to={back} aria-label={t('back')} className="flex size-12 flex-none items-center justify-center">
-                <Icon name="back" />
-              </Link>
-            ) : <span className="w-3" />}
-            <span className="relative min-w-0 flex-1 text-xl font-bold">{title}</span>
-            {!user && <LanguageSwitch />}
-            {ask}
-          </header>
-        )}
-        {wide ? hero && (
-          <div className={`grid items-center gap-6 pb-10 ${wrap} ${art ? 'min-h-[min(600px,72vh)] grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]' : 'min-h-[260px] max-w-[1240px]'}`}>
-            <div className="relative z-10 flex flex-col items-start gap-4">
-              {hero}
-              {footer && <div className="flex w-full flex-wrap items-center gap-3 pt-2 [&>[role=alert]]:w-full">{footer}</div>}
-            </div>
-            {art && <div className="relative min-h-[430px] self-stretch">{art}</div>}
+    <div className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col bg-page sm:shadow-[0_0_0_1px_var(--color-line)] lg:max-w-none lg:shadow-none">
+      {wide ? (
+        <header className="bg-white">
+          <div className={`flex min-h-20 items-center gap-3 ${wrap}`}>
+            <Link to="/" className="mr-auto flex min-h-12 items-center gap-3 text-2xl font-semibold"><Logo />CareQueue</Link>
+            {user && <MainNav ask={ask} />}
+            <LanguageSwitch />
           </div>
-        ) : hero && <div className="relative flex flex-col gap-3.5 px-5 pt-1 pb-6">{hero}</div>}
-        {field && <div aria-hidden="true" className="hem" />}
-      </div>
-      {user && !online && (
-        <div className={`px-5 pt-4 lg:px-0 ${inner}`}><Note tone="warn" icon="alert" title={t('reconnecting')} live /></div>
+        </header>
+      ) : (
+        <header className="flex min-h-16 items-center gap-1 bg-white py-2 pr-3 pl-2">
+          {back ? (
+            <Link to={back} aria-label={t('back')} className="flex size-12 flex-none items-center justify-center"><Icon name="back" /></Link>
+          ) : <Link to="/" aria-label="CareQueue" className="flex size-12 flex-none items-center justify-center"><Logo /></Link>}
+          <span className="min-w-0 flex-1 text-lg font-semibold">{title}</span>
+          {!user && <LanguageSwitch />}
+          {user && !noAsk && <Link to={ask} state={{ from: pathname + search }} aria-label={t('ask.title')}
+            className="flex min-h-11 min-w-11 flex-none items-center justify-center px-2 font-semibold text-brand">{t('ask.open')}</Link>}
+        </header>
       )}
-      <main className={`flex flex-1 flex-col gap-5 px-5 pb-6 lg:flex-none lg:gap-6 lg:px-0 lg:pb-16 ${inner} ${field ? 'pt-5 lg:pt-12' : 'pt-2 lg:pt-6'} ${aside ? 'lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:items-start' : ''}`}>
+      <main className={`flex flex-1 flex-col gap-5 px-5 pt-5 pb-8 lg:flex-none lg:gap-6 lg:px-0 lg:pb-16 ${wide && back ? 'lg:pt-6' : 'lg:pt-12'} ${inner}`}>
+        {wide && back && (
+          <Link to={back} className="-mb-2 -ml-1 inline-flex min-h-11 items-center gap-1 self-start pr-3 font-semibold text-brand"><Icon name="back" />{t('back')}</Link>
+        )}
+        {user && !online && <Note tone="warn" icon="alert" title={t('reconnecting')} live />}
+        {hero}
         {aside ? (
-          <>
-            <div className="contents lg:flex lg:flex-col lg:gap-6">{children}</div>
-            <div className="contents lg:flex lg:flex-col lg:gap-6">{aside}</div>
-          </>
-        ) : children}
+          <div className="contents lg:grid lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)] lg:items-start lg:gap-6">
+            <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-6">{children}{wide && actions}</div>
+            <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-6">{aside}</div>
+          </div>
+        ) : <>{children}{wide && actions}</>}
       </main>
-      {footer && !actionsInField && (
-        <footer className="sticky bottom-0 border-t border-line bg-white px-5 pt-4 pb-7 lg:mt-auto lg:px-0 lg:py-4">
-          <div className={`flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center [&>[role=alert]]:lg:w-full ${wrapNarrow}`}>{footer}</div>
-        </footer>
-      )}
+      {!wide && actions && <footer className="sticky bottom-0 z-10 border-t border-line bg-white px-5 pt-4 pb-6">{actions}</footer>}
     </div>
   )
 }
 
-export function Welcome({ text }: { text: ReactNode }) {
+/** A page's heading and the line under it */
+export const Heading = ({ title, children, live }: { title: ReactNode; children?: ReactNode; live?: boolean }) => (
+  <div className="flex flex-col gap-1.5"><h1 aria-live={live ? 'polite' : undefined}>{title}</h1>{children && <p className="text-muted">{children}</p>}</div>
+)
+
+/** The top of the home and sign-in pages. The picture is decoration. */
+export function Welcome({ children }: { children?: ReactNode }) {
   const { t } = useTranslation()
   return (
-    <>
-      <Kolam points={diamond(3)} gap={46} width={3} dot="var(--color-turmeric)" dotSize={4.5} className="absolute -top-[130px] -right-[74px] lg:hidden" />
-      <h1 className="big-title relative max-w-[240px] max-lg:!text-[2.5rem] max-lg:!leading-[1.03] lang-title lg:max-w-none">{t('home.headline')}</h1>
-      <p className="relative max-w-[270px] lg:max-w-[34ch] lg:text-xl">{text}</p>
-    </>
+    <section className="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-center lg:gap-0 lg:overflow-hidden lg:rounded-card lg:bg-[#eaf5f6]">
+      <div className="flex justify-center overflow-hidden rounded-card bg-[#eaf5f6] lg:order-2">
+        <img src="/clinic.webp" alt="" width={1280} height={960} className="-my-6 h-auto w-[86%] max-w-[600px] lg:my-0 lg:w-full" />
+      </div>
+      <div className="flex flex-col items-start gap-3 lg:gap-5 lg:py-14 lg:pl-14">
+        <h1 className="display-lg">{t('home.headline')}</h1>
+        <p className="text-muted lg:max-w-[32em] lg:text-lg">{t('signIn.intro')}</p>
+        {children}
+      </div>
+    </section>
   )
 }
 
 function LanguageSwitch() {
+  const { user, api, setUser } = useSession()
   const next = i18n.language === 'ta' ? 'en' : 'ta'
+  const change = () => {
+    setLanguage(next)
+    if (user) api<never>('PATCH', 'me', { language: next }).then(setUser).catch(() => {})
+  }
   return (
-    <button type="button" lang={next} onClick={() => setLanguage(next)}
-      className="min-h-11 rounded-full border-[1.5px] relative z-10 border-control bg-white px-4 font-bold text-ink">
+    <button type="button" lang={next} onClick={change}
+      className="min-h-11 rounded-control border-[1.5px] border-control bg-white px-4 font-semibold text-ink hover:bg-neutral-soft">
       {next === 'ta' ? 'தமிழ்' : 'English'}
     </button>
   )
