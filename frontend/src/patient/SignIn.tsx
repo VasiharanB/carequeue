@@ -107,6 +107,7 @@ export function SignIn() {
   const [staff, setStaff] = useState(() => alone && new URLSearchParams(at.search).get('as') === 'staff')
   const { error, run, setError } = useAction()
   const used = useRef('')
+  const [refused, setRefused] = useState('')
   const [target, setTarget] = useState((at.state as { to?: string } | null)?.to ?? '/')
 
   // Google sends people back here with a code, or with the reason it did not work.
@@ -117,6 +118,7 @@ export function SignIn() {
     const code = back.get('code')
     if (!code) {
       if (back.get('error') === 'google_not_staff') setStaff(true)
+      setRefused(back.get('address') ?? '')
       return setError(back.get('error'))
     }
     void run(async () => {
@@ -141,6 +143,7 @@ export function SignIn() {
           </div>
         )}
         <ErrorNote code={error} />
+        {error === 'google_not_staff' && refused && <p className="text-sm break-words">{t('signIn.chosen', { address: refused })}</p>}
         <SignInForm staff={staff} />
       </Card>
       {alone && <Link to="/" className="flex min-h-11 items-center justify-center gap-2 font-semibold text-brand hover:text-brand-dark">{t('signIn.look')}<Icon name="arrow" size={19} /></Link>}

@@ -22,6 +22,7 @@ const en = {
   },
 
   signIn: {
+    chosen: 'You chose {{address}}. If that isn’t the one you meant, press Continue with Google and pick another.',
     title: 'Sign in', lead: 'Your visit, your turn and your messages are only for you.', toBook: 'Sign in to book this time. Your choices stay here.',
     intro: 'Book a visit, follow your turn, and see your choices if the doctor is late.',
     phone: 'Phone number', password: 'Password', name: 'Your name',

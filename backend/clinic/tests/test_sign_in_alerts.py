@@ -8,6 +8,7 @@ from urllib.parse import parse_qs, urlparse
 from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
+from config.settings import google_address
 from clinic.api import views_google
 from clinic.models import Patient, User
 
@@ -54,9 +55,16 @@ class Google(Story, TestCase):
     def test_only_listed_and_verified_addresses_open_staff_accounts(self):
         _, result = self.come_back("DOC@example.com", staff="true")
         self.assertEqual(self.finish(result["code"]).data["user"]["role"], "doctor")
-        self.assertEqual(self.come_back(staff="true")[1], {"error": "google_not_staff"})
-        self.assertEqual(self.come_back("doc@example.com", verified=False, staff="true")[1], {"error": "google_not_staff"})
+        refused = {"error": "google_not_staff", "address": "new@example.com"}
+        self.assertEqual(self.come_back(staff="true")[1], refused)
+        refused["address"] = "doc@example.com"
+        self.assertEqual(self.come_back("doc@example.com", verified=False, staff="true")[1], refused)
         self.assertNotIn("code", self.come_back("odd@example.com", staff="true")[1])
+
+    def test_gmail_dots_do_not_matter(self):
+        with override_settings(STAFF_GOOGLE={google_address("doc.one@gmail.com"): "doctor.a"}):
+            self.assertIn("code", self.come_back("d.ocone@Gmail.com", staff="true")[1])
+        self.assertNotEqual(google_address("a.b@example.com"), google_address("ab@example.com"))
 
     def test_the_app_gets_its_own_link_and_bad_returns_are_refused(self):
         self.assertEqual(self.come_back(app="true")[0], views_google.APP_LINK)

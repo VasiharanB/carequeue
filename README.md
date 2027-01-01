@@ -178,7 +178,8 @@ patients, larger text, and messages read aloud where the phone has a voice.
 - Of the six AI helpers, the delay draft is confirmed with real Gemini in the live site's log. The
   developer has since tried several helpers on the live link by hand and found them working, without a record
   of each one. The automated tests use a fake provider and the practice stand-in, never real Gemini.
-- Google sign-in was tested against a stand-in for Google, not yet with a real Google client.
+- Google sign-in is tested against a stand-in for Google. On the live link a real Google account has come back
+  to the site, but opening a staff account that way is not confirmed yet.
 - The Android app installs and starts on a simulated Android 14 phone. Its pages, Back button, voice and
   read-aloud have not been checked on a phone.
 - Voice input in the browser has not been tried on real phones.

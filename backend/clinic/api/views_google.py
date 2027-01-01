@@ -24,6 +24,8 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
+from config.settings import google_address
+
 from ..models import Patient, User
 from ..services import demo_space
 from ..services.errors import RuleError
@@ -97,11 +99,16 @@ def ask_google(code, redirect):
 
 def account(who, staff, language, hospital):
     """The account for this Google person, or None. Only a listed address ever opens a staff account."""
-    email = who.get("email", "").lower() if who.get("email_verified") is True else ""
-    username = settings.STAFF_GOOGLE.get(email)
+    verified = who.get("email_verified") is True
+    username = settings.STAFF_GOOGLE.get(google_address(who.get("email", ""))) if verified else None
     if username:
-        return User.objects.filter(username=username, is_active=True).exclude(role="patient").first()
+        user = User.objects.filter(username=username, is_active=True).exclude(role="patient").first()
+        if not user:
+            log.warning("Google staff sign-in refused: the address is listed, but its username has no staff account")
+        return user
     if staff:
+        log.warning("Google staff sign-in refused: %s, %s on the list",
+                    "address not listed" if verified else "address not verified", len(settings.STAFF_GOOGLE))
         return None
     with transaction.atomic():
         name = (who.get("name") or "Patient")[:80]
@@ -130,7 +137,10 @@ class Done(GoogleView):
             return finish(app, error="google_failed")
         user = account(who, state["staff"], state["language"], demo_space.hospital(request))
         if not user:
-            return finish(app, error="google_not_staff" if state["staff"] else "google_failed")
+            if not state["staff"]:
+                return finish(app, error="google_failed")
+            # Their own address, shown back to them, because a browser often holds more than one Google account.
+            return finish(app, error="google_not_staff", address=who.get("email", ""))
         code = secrets.token_urlsafe(32)
         cache.set(f"google:{code}", [user.id, state["challenge"]], 120)
         return finish(app, code=code)

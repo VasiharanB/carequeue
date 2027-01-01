@@ -3,7 +3,7 @@ import '@fontsource-variable/noto-sans-tamil'
 import './index.css'
 import './lib/i18n'
 import './lib/prefs'
-import { lazy, StrictMode, Suspense, useEffect } from 'react'
+import { lazy, StrictMode, Suspense, useEffect, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Route, Routes, useNavigate } from 'react-router'
 import { getToken } from './lib/api'
@@ -15,14 +15,18 @@ const StaffApp = lazy(() => import('./staff/StaffApp'))
 const Demo = lazy(() => import('./Demo'))
 
 function InApp() {
-  const go = useNavigate()
+  const navigate = useNavigate()
+  // The router makes a new function on every page. Starting must happen once, not on each of them.
+  const latest = useRef(navigate)
+  useEffect(() => { latest.current = navigate })
   useEffect(() => {
-    void startApp(go)
+    const go = latest.current
+    void startApp((path) => latest.current(path))
     // The app opens where the person left off: their own side, or the sign-in page.
     if (location.pathname !== '/') return
     if (getToken('staff')) go('/staff', { replace: true })
     else if (!getToken('patient')) go('/signin', { replace: true })
-  }, [go])
+  }, [])
   return <Waking />
 }
 

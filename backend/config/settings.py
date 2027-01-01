@@ -1,4 +1,5 @@
 import os
+import re
 import sys
 from pathlib import Path
 from urllib.parse import parse_qsl, unquote, urlsplit
@@ -42,9 +43,19 @@ GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.1-flash-lite").strip()
 # which staff account, such as "vasiharan:name@gmail.com, reception:desk@gmail.com".
 GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "").strip()
 GOOGLE_CLIENT_SECRET = os.environ.get("GOOGLE_CLIENT_SECRET", "").strip()
+def google_address(address):
+    """One form for one account. Gmail ignores dots and capitals, so a person may write theirs either way."""
+    name, _, place = address.strip().lower().partition("@")
+    return f"{name.replace('.', '')}@gmail.com" if place in ("gmail.com", "googlemail.com") else f"{name}@{place}"
+
+
+# A pasted list can bring quotes, line breaks or invisible characters with it.
 STAFF_GOOGLE = {
-    address.strip().lower(): username.strip().lower()
-    for username, mark, address in (pair.partition(":") for pair in os.environ.get("STAFF_GOOGLE", "").split(",")) if mark
+    google_address(address): username.lower()
+    for username, mark, address in (
+        "".join(c for c in pair if c.isprintable() and c not in " \"'").partition(":")
+        for pair in re.split(r"[,;\n]", os.environ.get("STAFF_GOOGLE", ""))
+    ) if mark
 }
 AI_TIMEOUT_MS = int(os.environ.get("AI_TIMEOUT_MS") or 12000)
 AI_REQUESTS_PER_MINUTE = int(os.environ.get("AI_REQUESTS_PER_MINUTE") or 8)
