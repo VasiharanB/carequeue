@@ -1,6 +1,6 @@
-# One container for a public demo on a free host: the app, PostgreSQL and Redis together.
-# All data is made up and is thrown away on every restart, so there is nothing to back up and
-# no hosted database to expire. For anything else, use Dockerfile with separate services.
+# One container for the live link on a free host: the app and Redis, with a hosted PostgreSQL in
+# DATABASE_URL. Without one it uses a PostgreSQL inside the container, and every restart starts afresh.
+# A student project with assumed patients. Never use it for real care.
 FROM node:22-slim AS web
 WORKDIR /web
 COPY frontend/package*.json ./
@@ -14,7 +14,7 @@ COPY --from=python:3.13-slim-trixie /usr/local /usr/local
 COPY --from=redis:7-bookworm /usr/local/bin/redis-server /usr/local/bin/redis-server
 RUN ldconfig && useradd --system --create-home app
 ENV PYTHONUNBUFFERED=1 FRONTEND_DIST=/app/web PGDATA=/home/app/pg POSTGRES_HOST=/tmp \
-    DEMO_MODE=true PUBLIC_DEMO=true
+    LIVE_CLINIC=true
 WORKDIR /app/backend
 COPY backend/requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt

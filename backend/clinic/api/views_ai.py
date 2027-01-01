@@ -21,6 +21,15 @@ class AIThrottle(UserRateThrottle):
         return f"{settings.AI_REQUESTS_PER_MINUTE}/min"
 
 
+class DayThrottle(AIThrottle):
+    """One person's share of the day."""
+
+    scope = "ai_day"
+
+    def get_rate(self):
+        return f"{settings.AI_REQUESTS_PER_PERSON_A_DAY}/day"
+
+
 class AdminThrottle(AIThrottle):
     """Analysis reads more, so it is allowed half as often."""
 
@@ -50,7 +59,7 @@ class ExplainInput(Strict):
 
 
 class ExplainRecovery(PatientView):
-    throttle_classes = [AIThrottle]
+    throttle_classes = [AIThrottle, DayThrottle]
 
     def post(self, request, pk):
         d = self.input(ExplainInput)
@@ -64,7 +73,7 @@ class QuestionInput(Strict):
 
 
 class Assistant(PatientView):
-    throttle_classes = [AIThrottle]
+    throttle_classes = [AIThrottle, DayThrottle]
 
     def post(self, request):
         d = self.input(QuestionInput)
@@ -82,7 +91,7 @@ class DraftInput(Strict):
 
 
 class DraftDelay(QueueAction):
-    throttle_classes = [AIThrottle]
+    throttle_classes = [AIThrottle, DayThrottle]
 
     def post(self, request, pk):
         doctor = self.doctor(pk)
@@ -95,7 +104,7 @@ class ThemesInput(Strict):
 
 
 class FeedbackThemes(AdminView):
-    throttle_classes = [AdminThrottle]
+    throttle_classes = [AdminThrottle, DayThrottle]
 
     def post(self, request):
         return Response(feedback.analyse(request.user.hospital, **self.input(ThemesInput)))
@@ -110,7 +119,7 @@ class Operations(Report):
     """The same figures as the overview page, for admins only."""
 
     permission_classes = [IsAdmin]
-    throttle_classes = [AdminThrottle]
+    throttle_classes = [AdminThrottle, DayThrottle]
     http_method_names = ["post", "options"]
 
     def post(self, request):

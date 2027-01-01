@@ -9,7 +9,12 @@ from dataclasses import dataclass
 from functools import lru_cache
 
 from django.conf import settings
+from django.db import transaction
+from django.db.models import F
+from django.utils import timezone
 from pydantic import BaseModel, ValidationError
+
+from ...models import AiUsage
 
 log = logging.getLogger("clinic.ai")
 pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="ai")
@@ -83,11 +88,21 @@ class Gemini:
 
 def configured():
     """Why AI cannot be used, or None when it can."""
-    if not (settings.AI_ENABLED and settings.DEMO_MODE):
+    if not (settings.AI_ENABLED and (settings.DEMO_MODE or settings.LIVE_CLINIC)):
         return "ai_disabled"
     if not (settings.GEMINI_MODEL and (settings.GEMINI_API_KEY or settings.GEMINI_BASE_URL)):
         return "not_configured"
     return None
+
+
+def spend():
+    """Counts one call, or refuses when the whole site has used its calls for today."""
+    with transaction.atomic():
+        AiUsage.objects.get_or_create(date=timezone.localdate())
+        if not AiUsage.objects.filter(date=timezone.localdate(), calls__lt=settings.AI_REQUESTS_PER_DAY).update(
+            calls=F("calls") + 1
+        ):
+            raise Unavailable("quota")
 
 
 def make():
@@ -103,6 +118,7 @@ def ask(task, payload):
     began = time.monotonic()
     status = "ok"
     try:
+        spend()
         provider = make()
         # The HTTP client limits each step. This limits the whole wait.
         text = pool.submit(provider.generate, task, payload).result(timeout=settings.AI_TIMEOUT_MS / 1000)

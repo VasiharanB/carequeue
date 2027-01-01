@@ -34,11 +34,12 @@ def notify(appointment, kind, **params):
     )
 
 
-def publish(doctor):
+def publish(doctor, person=None):
     """After commit, tell connected people that something changed.
 
     The message carries no patient data. Each client then asks the API, which
-    checks what that person may see.
+    checks what that person may see. `person` is the account behind a new booking, whose
+    open pages do not follow this doctor yet.
     """
 
     def send():
@@ -47,5 +48,7 @@ def publish(doctor):
         event = {"type": "queue.changed", "doctor": doctor.id}
         push(f"staff.{doctor.hospital_id}", event)
         push(f"patients.{doctor.id}", event)
+        if person:
+            push(f"person.{person}", event)
 
     transaction.on_commit(send)

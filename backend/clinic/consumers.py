@@ -35,6 +35,7 @@ class UpdatesConsumer(AsyncJsonWebsocketConsumer):
         self.user = user
         self.deadline.cancel()
         if user.role == "patient":
+            await self.channel_layer.group_add(f"person.{user.id}", self.channel_name)
             await self._join_doctors()
         else:
             await self.channel_layer.group_add(f"staff.{user.hospital_id}", self.channel_name)
@@ -62,7 +63,9 @@ class UpdatesConsumer(AsyncJsonWebsocketConsumer):
             self.deadline.cancel()
         for doctor in self.doctors:
             await self.channel_layer.group_discard(f"patients.{doctor}", self.channel_name)
-        if self.user and self.user.role != "patient":
+        if self.user and self.user.role == "patient":
+            await self.channel_layer.group_discard(f"person.{self.user.id}", self.channel_name)
+        elif self.user:
             await self.channel_layer.group_discard(f"staff.{self.user.hospital_id}", self.channel_name)
 
     async def queue_changed(self, event):

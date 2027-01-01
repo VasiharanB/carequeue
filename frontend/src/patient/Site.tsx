@@ -68,6 +68,7 @@ function Header() {
       <div className="on-dark bg-deep text-sm text-[#dcecee]">
         <div className={`flex min-h-11 flex-wrap items-center gap-x-7 ${wrap}`}>
           <span className="mr-auto flex items-center gap-2 py-1.5"><Icon name="clock" size={17} />{t('site.hours')}</span>
+          <span className="pb-1.5 lg:py-1.5">{t('site.project')}</span>
           <span className="hidden items-center gap-2 lg:flex"><Icon name="siren" size={17} />{t('site.emergency')}</span>
           {mine.map(([to, name, here, icon]) => (
             <Link key={to} to={to} state={icon === 'ask' ? from : undefined} aria-current={here ? 'page' : undefined}

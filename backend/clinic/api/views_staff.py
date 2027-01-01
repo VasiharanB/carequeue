@@ -1,14 +1,17 @@
 from statistics import median
 
+from django.conf import settings
+from django.utils import timezone
 from rest_framework import serializers
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .. import clock
 from ..models import (
-    AuditLog, DelayEvent, Doctor, Feedback, HelpRequest, QueueEntry, RescheduleRequest, User,
+    AiUsage, AuditLog, DelayEvent, Doctor, Feedback, HelpRequest, QueueEntry, RescheduleRequest, User,
 )
 from ..services import booking, coordinate, demo_space, queue
+from ..services.ai import provider
 from ..services.common import audit, publish
 from ..services.errors import RuleError
 from ..services.estimate import open_delay
@@ -53,6 +56,7 @@ class Overview(StaffView):
             rows.append(
                 {
                     **present.doctor(d),
+                    "phone": d.phone,
                     "waiting": entries.filter(state="waiting").count(),
                     "delay": present.delay(DelayEvent.objects.filter(doctor=d, date=date, cleared_at=None).first()),
                 }
@@ -376,6 +380,22 @@ class HospitalSettings(AdminView):
         return self.get(request)
 
 
+class Status(AdminView):
+    """Which private settings the server found. Never their values."""
+
+    def get(self, request):
+        used = AiUsage.objects.filter(date=timezone.localdate()).values_list("calls", flat=True).first()
+        return Response({
+            "live": settings.LIVE_CLINIC,
+            "database": bool(settings.DATABASE_URL),
+            "phones": Doctor.objects.filter(hospital=request.user.hospital).exclude(phone="").count(),
+            "doctors": self.doctors().count(),
+            "ai": provider.configured(),
+            "ai_used": used or 0,
+            "ai_limit": settings.AI_REQUESTS_PER_DAY,
+        })
+
+
 class AccountInput(serializers.Serializer):
     is_active = serializers.BooleanField(required=False)
     can_set_priority = serializers.BooleanField(required=False)
@@ -389,6 +409,7 @@ class Accounts(AdminView):
                 {
                     "id": u.id, "name": u.display_name, "username": demo_space.plain(u.username), "role": u.role,
                     "is_active": u.is_active,
+                    "phone": u.doctor.phone if hasattr(u, "doctor") else "",
                     "can_set_priority": u.doctor.can_set_priority if hasattr(u, "doctor") else None,
                 }
                 for u in people

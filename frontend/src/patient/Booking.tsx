@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { useAction, useLoad, useSession } from '../lib/session'
-import { clockTime, dayName, today } from '../lib/time'
+import { clockRange, clockTime, dayName, dayNames, today } from '../lib/time'
 import type { DoctorInfo, TimeBudget, Visit } from '../lib/types'
 import { Button, Card, ErrorNote, Icon } from '../ui'
 import { Portrait } from '../ui/Portrait'
@@ -60,7 +60,7 @@ function TimePicker({ doctorId, from, chosen, onChoose }: {
 function Profile({ doctor: d }: { doctor: DoctorInfo }) {
   const { t } = useTranslation()
   const languages = useLanguages()
-  const facts = [[t('doctors.speaksLabel'), languages(d)], [t('doctors.sees'), t('doctors.seesDays')], [t('doctors.length'), t('doctors.minutes', { count: d.consult_minutes })]]
+  const facts = [[t('doctors.speaksLabel'), languages(d)], [t('doctors.sees'), `${dayNames(d.weekdays)}, ${d.sessions.map(([a, b]) => clockRange(a, b)).join(t('doctors.and'))}`], [t('doctors.length'), t('doctors.minutes', { count: d.consult_minutes })]]
   return (
     <div className="on-dark overflow-hidden bg-brand-dark text-white">
       <div className={`grid items-end lg:grid-cols-[330px_minmax(0,1fr)] lg:gap-12 lg:pt-7 ${wrap}`}>

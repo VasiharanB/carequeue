@@ -26,9 +26,14 @@ export const useClinicTime = () => useLoad<Config>('config').data?.now
 /** On time, late or away. Amber is only for the delay. */
 export function DoctorStatus({ doctor: d }: { doctor: DoctorInfo }) {
   const { t } = useTranslation()
-  if (!d.is_available) return <Chip>{t('home.away')}</Chip>
+  if (!d.is_available || d.today === 'off') return <Chip>{t('home.away')}</Chip>
+  if (d.today === 'done') return <Chip>{t('doctors.done')}</Chip>
+  if (d.today === 'later' && !d.delay_minutes) return <Chip>{t('doctors.begins', { time: clockTime(d.sessions[0][0]) })}</Chip>
   return d.delay_minutes ? <Chip tone="warn">{t('doctors.late', { minutes: d.delay_minutes })}</Chip> : <Chip tone="good">{t('doctors.onTime')}</Chip>
 }
+
+/** Whether a number of people waiting means anything today */
+export const seesToday = (d: DoctorInfo) => d.is_available && (d.today === 'in' || d.today === 'later' || d.waiting > 0)
 
 export const useNextFree = () => {
   const { t } = useTranslation()
@@ -54,7 +59,7 @@ function DoctorRow({ doctor: d, date, day }: { doctor: DoctorInfo; date: string;
         <p className="text-muted">{named(d.department)}, {t('room', { room: d.room })}</p>
         <p className="text-muted">{t('doctors.speaks', { languages: languages(d) })}</p>
         <div className="pt-2.5"><DoctorStatus doctor={d} /></div>
-        {d.is_available && <p className="pt-1 text-sm text-muted">{t('home.waiting', { count: d.waiting })}</p>}
+        {seesToday(d) && <p className="pt-1 text-sm text-muted">{t('home.waiting', { count: d.waiting })}</p>}
       </div>
       <div className="col-span-2 flex flex-col gap-3 border-t border-line p-4.5 lg:col-span-1 lg:border-t-0 lg:border-l lg:p-7">
         <strong>{date === day ? t('doctors.freeToday') : t('doctors.freeOn', { day: dayName(date, false) })}</strong>

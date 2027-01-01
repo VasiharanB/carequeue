@@ -30,7 +30,7 @@ const errors: Record<string, string> = {
   no_app: 'This person has no app. Speak to them at the desk.',
   permission_denied: 'Your account cannot do this.',
   wrong_sign_in: 'That username or password is not right.',
-  throttled: 'Too many tries. Wait a minute.',
+  throttled: 'Too many tries. Wait a few minutes.',
   cookies_off: 'Please allow cookies for this site, then load the page again.',
   own_account: 'You cannot switch off your own account.',
   already_checked_in: 'This person is already checked in.',

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { speak } from './prefs'
+import { inApp, NativeRecognition, nativeVoicesReady } from './native'
+import { hush, speak } from './prefs'
 
 /** The parts of the browser's speech recognition that this app uses. TypeScript does not include them. */
 interface Recognition {
@@ -13,7 +14,8 @@ interface Recognition {
   onend: (() => void) | null
 }
 type Maker = new () => Recognition
-const maker = () => {
+const maker = (): Maker | undefined => {
+  if (inApp) return NativeRecognition
   const w = window as unknown as { SpeechRecognition?: Maker; webkitSpeechRecognition?: Maker }
   return w.SpeechRecognition ?? w.webkitSpeechRecognition
 }
@@ -80,7 +82,7 @@ export function useDictation(language: string, onText: (text: string) => void) {
 }
 
 /** Some browsers load their voices late, so wait a moment for them. */
-const voicesReady = () => new Promise<void>((done) => {
+const voicesReady = () => inApp ? nativeVoicesReady : new Promise<void>((done) => {
   if (!('speechSynthesis' in window) || speechSynthesis.getVoices().length) return done()
   const timer = setTimeout(done, 1500)
   speechSynthesis.addEventListener('voiceschanged', () => { clearTimeout(timer); done() }, { once: true })
@@ -92,13 +94,13 @@ export function useReadAloud(language: string) {
   const reading = useRef(false)
   const stop = () => {
     turn.current++
-    if (reading.current) speechSynthesis.cancel()
+    if (reading.current) hush()
     reading.current = false
     setState('idle')
   }
   useEffect(() => () => {
     turn.current++
-    if (reading.current) speechSynthesis.cancel()
+    if (reading.current) hush()
   }, [language])
   const read = async (text: string) => {
     const mine = ++turn.current

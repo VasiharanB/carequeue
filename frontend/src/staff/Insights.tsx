@@ -79,8 +79,9 @@ const themeNames: Record<string, [string, string]> = {
   accessibility: ['Accessibility', 'Show patients the larger text setting.'], other: ['Something else', 'Read these one by one.'],
 }
 
-export function FeedbackThemes() {
-  const [period, setPeriod] = useState<Period>('sample')
+/** The made-up sample is for practice in demo mode only. */
+export function FeedbackThemes({ demo }: { demo: boolean }) {
+  const [period, setPeriod] = useState<Period>(demo ? 'sample' : 'month')
   const [agreed, setAgreed] = useState(false)
   // Corrections live on this page only. The original answers are never changed.
   const [fixes, setFixes] = useState<Record<string, string>>({})
@@ -102,7 +103,7 @@ export function FeedbackThemes() {
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex flex-[1_1_300px] flex-col gap-2 font-semibold">Feedback from
           <select className="field" value={period} disabled={busy} onChange={(e) => { setPeriod(e.target.value as Period); setFixes({}); setAgreed(false); clear() }}>
-            <option value="sample">A made-up sample, for the demo</option><option value="today">Today</option>
+            {demo && <option value="sample">A made-up sample, for the demo</option>}<option value="today">Today</option>
             <option value="week">The last 7 days</option><option value="month">The last 30 days</option>
           </select></label>
         <Button size="desk" look="secondary" disabled={busy} onClick={() => load()}>{busy ? 'One moment' : period === 'sample' ? 'Find themes' : 'Show comments'}</Button>

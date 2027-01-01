@@ -1,12 +1,13 @@
 import { useState, type ReactNode } from 'react'
 import { useAi } from '../lib/ai'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
+import { useConfig } from '../lib/config'
 import { useAction, useLoad, useSession } from '../lib/session'
 import { clockRange, clockTime, dayName, today } from '../lib/time'
 import type { Overview, QueueRow, StaffHelp, StaffQueue } from '../lib/types'
 import { Button, Chip, Icon, LinkButton, Note, Radios } from '../ui'
 import { Portrait } from '../ui/Portrait'
-import { Columns, Page, Panel, Problem, Tiles } from './StaffApp'
+import { Columns, Page, Panel, Phone, Problem, Tiles } from './StaffApp'
 import { AiSource } from './AiSource'
 import { draftDelay, limitText, minutesSince } from './words'
 
@@ -81,6 +82,7 @@ function Priority({ row, act, busy, close }: { row: QueueRow; act: Act; busy: bo
 
 export function Queues({ overview }: { overview: Overview }) {
   const { user } = useSession()
+  const config = useConfig()
   const [query] = useSearchParams()
   const { doctors, now } = overview
   const when = `${dayName(today(now))}, ${clockTime(now)}`
@@ -103,7 +105,8 @@ export function Queues({ overview }: { overview: Overview }) {
         ['Doctors with a delay', String(late.length), late.map((d) => `${d.name}, ${d.delay!.minutes} min`).join('. ') || 'No delay announced'],
         ['Requests to answer', String(requests), overview.oldest_request ? `Oldest: ${minutesSince(overview.oldest_request, now)} min` : 'Nothing is waiting'],
       ]} />
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(320px,100%),1fr))] gap-5">
+      {config?.live && <p className="-my-2 text-sm text-muted">Most patients here are assumed. They check in by themselves, and are seen by themselves until someone uses that doctor’s queue today.</p>}
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(320px,100%),1fr))] gap-5">
         {doctors.map((d) => <QueueColumn key={d.id} doctorId={d.id} name={d.name} />)}
       </div>
     </Page>
@@ -155,7 +158,7 @@ function QueueColumn({ doctorId, name }: { doctorId: number; name: string }) {
   const row = (r: QueueRow, sub: string, chip: ReactNode) => (
     <li key={r.id} className={line}>
       <span className="w-8 flex-none text-2xl font-semibold tabular-nums">{r.token}</span>
-      <span className="min-w-0 flex-1"><strong>{r.name}</strong><br /><span className="text-sm text-muted">{sub}</span></span>
+      <span className="min-w-0 flex-1"><strong>{r.name}</strong><br /><span className="text-sm text-muted">{sub}{r.phone && <>. <Phone number={r.phone} /></>}</span></span>
       <span className="flex-none">{chip}</span>
     </li>
   )
@@ -225,6 +228,7 @@ function DoctorQueue({ doctorId, when }: { doctorId: number; when: string }) {
               <div className="flex-[1_1_200px]">
                 <span>{current ? (current.state === 'called' ? 'Called, waiting for them to come in' : doctorRole ? 'With you now' : 'With the doctor') : next ? 'Next patient' : 'Queue'}</span>
                 <p className="text-2xl leading-[1.3] font-semibold">{shown?.name ?? 'Nobody is waiting'}</p>
+                {shown?.phone && <p><Phone number={shown.phone} /></p>}
                 <span>{current?.state === 'in_room' && current.started_at ? `Started ${clockTime(current.started_at)}`
                   : current?.called_at ? `Called at ${clockTime(current.called_at)}` : next && facts(next)}</span>
               </div>
@@ -239,7 +243,7 @@ function DoctorQueue({ doctorId, when }: { doctorId: number; when: string }) {
                   <li key={row.id} className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-line py-3.5">
                     <span className="w-9 text-2xl font-semibold tabular-nums">{row.token}</span>
                     <div className="flex-[1_1_200px]">
-                      <strong>{row.name}</strong>
+                      <strong>{row.name}</strong>{row.phone && <> <Phone number={row.phone} /></>}
                       <p className="text-sm text-muted">{facts(row)}{row.estimate && `. Likely ${clockRange(row.estimate.start_low, row.estimate.start_high)}`}</p>
                     </div>
                     <span className="flex self-center">{status(row)}</span>

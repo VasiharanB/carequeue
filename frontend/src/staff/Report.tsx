@@ -1,4 +1,5 @@
 import { useLoad, useSession } from '../lib/session'
+import { useConfig } from '../lib/config'
 import { FeedbackThemes, Numbers } from './Insights'
 import { Columns, Page, Panel, Tiles } from './StaffApp'
 
@@ -15,6 +16,7 @@ interface Data {
 }
 
 export function Report() {
+  const config = useConfig()
   const admin = useSession().user?.role === 'admin'
   const data = useLoad<Data>('staff/report').data
   if (!data) return null
@@ -49,7 +51,7 @@ export function Report() {
           : <p>{data.feedback_knew_wait} of {data.feedback_count} knew what was happening the whole time.</p>}
         {data.comments.map((c, i) => <blockquote key={i} className="border-l-4 border-line pl-4">{c}</blockquote>)}
       </Panel>
-      {admin && <FeedbackThemes />}
+      {admin && config && <FeedbackThemes demo={config.demo} />}
     </>
   )
   return (

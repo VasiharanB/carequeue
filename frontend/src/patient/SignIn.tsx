@@ -39,6 +39,7 @@ export function SignInForm() {
       {config.public ? <ErrorNote code={error} /> : (
         <>
           <form onSubmit={submit} className={`flex flex-col gap-4 ${config.demo ? 'border-t border-line pt-5' : ''}`}>
+            {creating && !config.demo && <p className="rounded-card bg-brand-soft p-4 text-sm">{t('signIn.projectNote')}</p>}
             {creating && (
               <label className="flex flex-col gap-2 font-semibold">{t('signIn.name')}
                 <input name="name" autoComplete="name" required maxLength={80} className="field" />

@@ -1,4 +1,4 @@
-# The free public demo on Render. Everything runs in one container, with made-up data only.
+# The live link on Render's free plan. docs/DEPLOY.md explains each private setting.
 services:
   - type: web
     name: carequeue
@@ -12,3 +12,16 @@ services:
         generateValue: true
       - key: HTTPS
         value: "true"
+      # Typed in on Render, never kept in this file
+      - key: DATABASE_URL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: DOCTOR_PHONES
+        sync: false
+      - key: FIRST_PATIENT
+        sync: false
+      - key: STAFF_PASSWORD
+        sync: false
+      - key: PATIENT_PASSWORD
+        sync: false

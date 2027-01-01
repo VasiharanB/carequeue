@@ -1,12 +1,13 @@
 import QRCode from 'qrcode'
 import { useEffect, useState, type FormEvent } from 'react'
+import { SITE } from '../lib/native'
 import { useAction, useLoad, useSession } from '../lib/session'
 import { clockTime } from '../lib/time'
 import type { Overview, StaffQueue } from '../lib/types'
 import { Button } from '../ui'
-import { Columns, Page, Panel, Problem } from './StaffApp'
+import { Columns, Page, Panel, Phone, Problem } from './StaffApp'
 
-function Expected({ doctorId, find }: { doctorId: number; find: string }) {
+function Expected({ doctorId, phone, find }: { doctorId: number; phone: string; find: string }) {
   const { api } = useSession()
   const { data, replace, reload } = useLoad<StaffQueue>(`staff/doctors/${doctorId}/queue`)
   const { busy, error, run } = useAction()
@@ -17,12 +18,12 @@ function Expected({ doctorId, find }: { doctorId: number; find: string }) {
     run(async () => replace(await api<StaffQueue>('POST', `staff/doctors/${doctorId}/visits/${id}/check-in`))).then((ok) => ok || reload())
   return (
     <div>
-      <h3 className="pb-2 font-semibold">{data.doctor.name}, Room {data.doctor.room}</h3>
+      <h3 className="pb-2 font-semibold">{data.doctor.name}, Room {data.doctor.room}{phone && <> <Phone number={phone} /></>}</h3>
       <Problem code={error} />
       {list.map((v) => (
         <div key={v.visit_id} className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-line py-3.5">
           <span className="w-12 text-2xl font-semibold tabular-nums">{v.token}</span>
-          <div className="flex-[1_1_180px]"><strong>{v.name}</strong><p className="text-sm text-muted">Booked {clockTime(v.slot)}</p></div>
+          <div className="flex-[1_1_180px]"><strong>{v.name}</strong><p className="text-sm text-muted">Booked {clockTime(v.slot)}{v.phone && <>. <Phone number={v.phone} /></>}</p></div>
           <Button size="desk" disabled={busy} aria-label={`Check in token ${v.token}`} onClick={() => checkIn(v.visit_id)}>Check in</Button>
         </div>
       ))}
@@ -38,7 +39,7 @@ export function Desk({ overview }: { overview: Overview }) {
   const [qr, setQr] = useState('')
   const code = overview.checkin_code
   useEffect(() => {
-    if (code) QRCode.toDataURL(`${location.origin}/checkin?code=${code}`, { width: 360, margin: 2 }).then(setQr)
+    if (code) QRCode.toDataURL(`${SITE}/checkin?code=${code}`, { width: 360, margin: 2 }).then(setQr)
   }, [code])
   const add = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -57,7 +58,7 @@ export function Desk({ overview }: { overview: Overview }) {
           <Panel title="Booked and not here yet">
             <label className="flex flex-col gap-2 font-semibold">Token or name
               <input className="field" type="search" value={find} onChange={(e) => setFind(e.target.value)} /></label>
-            {overview.doctors.map((d) => <Expected key={d.id} doctorId={d.id} find={find} />)}
+            {overview.doctors.map((d) => <Expected key={d.id} doctorId={d.id} phone={d.phone} find={find} />)}
           </Panel>
         }
         side={

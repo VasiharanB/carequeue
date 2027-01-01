@@ -17,6 +17,10 @@ export const Panel = ({ title, children, className = '' }: { title?: ReactNode; 
   </section>
 )
 
+/** A number staff can press to call. Only signed-in staff ever receive one. */
+export const Phone = ({ number }: { number: string }) =>
+  <a href={`tel:${number}`} className="text-sm font-semibold whitespace-nowrap text-inherit underline underline-offset-4">{number}</a>
+
 export const Problem = ({ code }: { code: string | null }) =>
   code && (
     <p role="alert" className="flex gap-3 rounded-card bg-warn-soft p-4 font-semibold text-warn"><Icon name="alert" />{errorText(code)}</p>

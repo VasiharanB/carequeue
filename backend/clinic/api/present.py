@@ -211,6 +211,7 @@ def staff_queue(d, viewer):
                 "visit_id": v.id,
                 "token": v.token,
                 "name": v.patient.name,
+                "phone": v.patient.phone,
                 "has_app": bool(v.patient.user_id),
                 "slot": hm(v.slot),
                 "walk_in": v.walk_in,
@@ -237,7 +238,8 @@ def staff_queue(d, viewer):
         "affected": recovery.affected_today(d, date).count(),
         "rows": rows,
         "expected": [
-            {"visit_id": v.id, "token": v.token, "name": v.patient.name, "slot": hm(v.slot)} for v in expected
+            {"visit_id": v.id, "token": v.token, "name": v.patient.name, "phone": v.patient.phone, "slot": hm(v.slot)}
+            for v in expected
         ],
     }
 

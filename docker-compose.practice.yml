@@ -2,6 +2,8 @@
 # and the app says so:
 #   docker compose -f docker-compose.yml -f docker-compose.practice.yml up --build
 services:
+  db:
+    volumes: [practice:/var/lib/postgresql/data] # Its own database, apart from the real clinic's visits
   practice-ai:
     build: .
     command: ["python", "practice_ai.py"]
@@ -9,6 +11,11 @@ services:
     depends_on:
       practice-ai: { condition: service_started }
     environment:
+      # Made-up data and a movable clock, for rehearsing the story in e2e/.
+      LIVE_CLINIC: "false"
+      DEMO_MODE: "true"
       AI_ENABLED: "true"
       GEMINI_API_KEY: ""
       GEMINI_BASE_URL: http://practice-ai:9100
+volumes:
+  practice:

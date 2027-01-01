@@ -36,6 +36,16 @@ export const addDays = (date: string, days: number) => {
   return d.toISOString().slice(0, 10)
 }
 
+/** Monday is 0. 4 January 2027 was a Monday. */
+const weekday = (day: number) =>
+  new Intl.DateTimeFormat(i18n.language === 'ta' ? 'ta-IN' : 'en-GB', { timeZone: 'UTC', weekday: 'short' }).format(new Date(Date.UTC(2027, 0, 4 + day)))
+
+/** "Mon to Sat", or "Mon, Wed, Fri, Sat" when there are gaps */
+export const dayNames = (days: number[]) => {
+  const inRow = days.length > 2 && days.every((d, i) => d === days[0] + i)
+  return inRow ? i18n.t('range', { a: weekday(days[0]), b: weekday(days[days.length - 1]) }) : days.map(weekday).join(', ')
+}
+
 export const dayName = (date: string, long = true) =>
   new Intl.DateTimeFormat(i18n.language === 'ta' ? 'ta-IN' : 'en-GB', {
     timeZone: 'UTC', weekday: long ? 'long' : 'short', day: 'numeric', month: long ? 'long' : 'short',

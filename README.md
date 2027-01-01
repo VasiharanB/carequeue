@@ -5,46 +5,56 @@ compares the new estimate with the time a patient must leave, their transport
 and their other appointments, then shows choices that are really available.
 Nothing changes until the patient asks and the clinic confirms.
 
-A portfolio project by Vasiharan B. **Every clinic, person and visit in it is
-made up.** It has not been tested with patients or used in a hospital.
+**Live:** <https://carequeue-7bqh.onrender.com> (a free server, so the first page can take a minute).
+**Android app:** the same pages and the same clinic. See [docs/ANDROID.md](docs/ANDROID.md).
 
-## Run it
+A student project by Vasiharan B. **It is not a real clinic and gives no medical care.** The three
+doctors are the project's own team, with assumed specialties and hours. Most patients are assumed too.
+It has not been tested with patients or used in a hospital.
 
-You need [Docker Desktop](https://www.docker.com/products/docker-desktop/).
+## The clinic
+
+| Doctor | Department | Hours |
+| --- | --- | --- |
+| Dr. Vasiharan B | General medicine, Room 2 | Mon to Sat, 9 AM to 1 PM and 2 to 4 PM |
+| Dr. Mohammed Shameem S | Bones and joints, Room 5 | Mon to Fri, 10 AM to 1 PM and 2 to 5 PM |
+| Dr. Sivaram S | Eye care, Room 6 | Mon, Wed, Fri and Sat, 8 AM to 1 PM and 2 to 5 PM |
+
+It runs on the real date and time, and visits are kept.
+
+- **Anyone** can look at doctors, free times and the live board, make an account and book.
+- **Assumed patients** fill the next two weeks. They check in by themselves. Until a staff member uses
+  a doctor's queue that day, they are also seen one after another, so the board shows a clinic at work.
+- **A person with an account** is only ever called by staff.
+- **Phone numbers and patient names** reach signed-in staff only. The numbers and passwords are private
+  settings, never in this repository.
+
+## Run it on your computer
+
+You need [Docker Desktop](https://www.docker.com/products/docker-desktop/). Copy `.env.example` to
+`.env`, choose a `STAFF_PASSWORD` of 10 or more characters, then:
 
 ```
 docker compose up --build
 ```
 
-Then open <http://localhost:8000/demo>. The first start takes a few minutes.
-Press Ctrl+C to stop. `docker compose down -v` also deletes the data.
+Open <http://localhost:8000>. The first start takes a few minutes. Press Ctrl+C to stop.
+`docker compose down -v` also deletes the visits.
 
 | Page | Who it is for |
 | --- | --- |
-| `/demo` | Patient phone and staff screen side by side, for presenting |
 | `/` | The clinic's website: doctors, free times, the live board, booking and your visit |
-| `/staff` | Reception, doctors and admin |
+| `/staff` | Staff. Usernames: `reception`, `admin`, `vasiharan`, `shameem`, `sivaram` |
 
-The sign-in pages have one-tap demo buttons. To type a sign-in instead, use
-`patient`, `reception`, `doctor.a`, `doctor.b`, `doctor.c`, `doctor.d` or
-`admin`, with the password `carequeue-demo`.
+## Try the whole flow
 
-## The demo story
-
-The demo clinic always starts at 9:48 AM. Kavya has token 15 with Dr. Arun Kumar at
-10:00, a blood test at 11:00, and must leave by noon.
-
-1. **Phone:** choose **Follow my turn**, continue as Kavya, and check in with `CARE24`.
-2. **Staff:** continue as Reception, choose **Delay notice** under Dr. Arun Kumar, read
-   both messages, tick the box and approve.
-3. **Phone:** the delay appears by itself, with the clash marked on the day strip.
-   The choices are on the same page. Pick 11:30 AM, then **Send request**. The old place stays.
-4. **Staff:** open **Requests** and confirm. The phone updates, and the day fits again.
-
-**Start the story again** resets it. **10 minutes later** moves the clinic clock.
-
-Another path: on the phone choose **Ask for help**. Reception records the time
-the lab agreed to, Dr. Arun Kumar must agree, then Kavya decides.
+1. **Patient:** choose a doctor and a time, create an account, and book. Add the time you must leave.
+2. **Reception:** open **Check-in**, find the patient and check them in. Or the patient scans the
+   code shown there.
+3. **Reception:** under a doctor, choose **Delay notice**, read both messages and approve. The
+   patient's page shows the new time and what it clashes with.
+4. **Patient:** pick a later time or ask for help. The old place stays until reception confirms.
+5. **Reception or the doctor:** call the next token, then finish the visit.
 
 ## How it is built
 
@@ -52,6 +62,8 @@ React, TypeScript and Tailwind CSS talk to Django REST Framework. PostgreSQL
 holds the records. Django Channels and Redis send live updates.
 
 ```
+backend/clinic/people.py             The doctors, their hours and the staff accounts
+backend/clinic/services/live.py      Assumed patients, and what moves on by itself
 backend/clinic/models.py             Data, and the rules the database enforces
 backend/clinic/services/estimate.py  Waiting time ranges
 backend/clinic/services/recovery.py  Time budget, clashes and options
@@ -76,23 +88,11 @@ Decisions worth knowing:
 - **Reception cannot set medical priority** or answer for a doctor. Only a doctor
   given that permission can, and each decision is logged by token, without names.
 
-## Optional AI help
+## AI help from Gemini
 
-AI is **off** until you turn it on, and the whole demo works without it.
-
-1. Copy `.env.example` to `.env`.
-2. Put your own key from [Google AI Studio](https://aistudio.google.com/apikey)
-   after `GEMINI_API_KEY=`, and set `AI_ENABLED=true`.
-3. Run `docker compose up --build` again.
-
-To check the key with one small call, using made-up data:
-
-```
-docker compose exec app python manage.py ai_check
-```
-
-Never put the key in the code, a chat or a screenshot. To turn AI off, set
-`AI_ENABLED=false` and start again.
+The app works without AI. With a key in the private setting `GEMINI_API_KEY`, six helpers switch on.
+[docs/GEMINI_SETUP.md](docs/GEMINI_SETUP.md) shows where to put it. One person can make 40 calls a day and
+the whole site 200, so visitors cannot use up the key.
 
 To rehearse with no key and no internet, use the practice stand-in. It is not
 Gemini, and the app says so on every answer:
@@ -113,7 +113,7 @@ docker compose -f docker-compose.yml -f docker-compose.practice.yml up --build
 Django keeps every time, name, choice and decision. It checks each reply against
 its own facts and uses local wording if the reply is missing, late or wrong. AI
 help cannot book, move, cancel, send or approve anything. **What did the AI see?**
-under each answer shows exactly what was sent. Use fictional data only.
+under each answer shows exactly what was sent. Names, phone numbers and visit details are never sent.
 
 More: [AI report](docs/AI_IMPLEMENTATION_REPORT.md),
 [Gemini setup](docs/GEMINI_SETUP.md), [Windows guide](docs/RUN_ON_WINDOWS.md).
@@ -127,26 +127,28 @@ cd backend && DEBUG=true python manage.py test
 cd frontend && npm run build
 ```
 
-`e2e/story.mjs` plays the whole demo in a real browser, and `e2e/ai.mjs` plays the
-AI help. Start the demo, install Chrome, set `CHROME` to its path, and run
-`node e2e/story.mjs`. For `ai.mjs`, set `AI_REQUESTS_PER_MINUTE=60` and use the
-practice stand-in, or set `EXPECT=local` to check every screen with AI off. `e2e/desktop.mjs` checks the website
-layout, page widths from 320 to 1440 pixels, and booking. All three scripts reset the demo data.
+`e2e/live.mjs` books, checks in, calls and finishes a visit in a real browser, on the real clock. Run it
+in clinic hours with `STAFF_PASSWORD` set.
+
+The other scripts need **practice mode**, a separate made-up clinic with a movable clock, started with the
+practice stand-in above. `e2e/story.mjs` plays a delay from start to end, `e2e/ai.mjs` the AI help (set
+`AI_REQUESTS_PER_MINUTE=60`), and `e2e/desktop.mjs` the layout from 320 to 1440 pixels. Install Chrome and
+set `CHROME` to its path. Practice mode keeps its own database, so your visits
+are safe. It has one-tap sign-in buttons and a page that shows both sides, `/demo`.
 
 ## Work on the code
 
-Updating an older copy? Migration 0003 adds a portrait and languages to each doctor. Docker runs
-it by itself. Otherwise run `migrate`, then `seed_demo` to get the four named doctors.
+Updating an older copy? Docker runs the new migrations by itself. The old demo clinic is then removed.
 
-You need Python 3.13, Node 22, PostgreSQL 16 and Redis 7. Create a PostgreSQL
+You need Python 3.13, Node 22 (24 for the Android app), PostgreSQL 16 and Redis 7. Create a PostgreSQL
 user and database, both named `carequeue`, with the password `carequeue`.
-Set `DEBUG=true` and `DEMO_MODE=true`, then:
+Set `DEBUG=true`, `LIVE_CLINIC=true` and a `STAFF_PASSWORD`, then:
 
 ```
 cd backend
 pip install -r requirements.txt
 python manage.py migrate
-python manage.py seed_demo
+python manage.py setup_clinic
 python manage.py runserver
 ```
 
@@ -168,9 +170,10 @@ patients, larger text, and messages read aloud where the phone has a voice.
 - The staff app is in English only.
 - The Gemini code has not been run with a real key yet. It was tested with a fake
   provider and with the practice stand-in.
-- No Android package (Capacitor). Voice input depends on the browser and has not
-  been tried on real phones.
-- No password reset or phone number check.
+- The Android app installs and starts on a simulated Android 14 phone. Its pages, Back button, voice and
+  read-aloud have not been checked on a phone.
+- Voice input in the browser has not been tried on real phones.
+- No password reset, and phone numbers are not checked by SMS.
 - Admins can switch accounts on and off, but cannot add doctors or departments on screen.
 - No user research, usability test or load test has been run.
 
@@ -178,9 +181,8 @@ Real use would need privacy, security, clinical and regulatory review first.
 
 ## Put it online
 
-[docs/DEPLOY.md](docs/DEPLOY.md) has the steps for a free public demo. `PUBLIC_DEMO=true`
-gives each visitor a made-up clinic of their own, refuses new accounts and keeps Gemini off.
-`e2e/public.mjs` checks this in a browser.
+[docs/DEPLOY.md](docs/DEPLOY.md) has the steps for Render and a free lasting database, and lists every
+private setting.
 
 ## The look
 
@@ -212,7 +214,7 @@ Safari, Firefox and screen readers have not been checked.
 
 ## Credits
 
-The four doctors are original drawings of made-up people. The clinic picture was made with Figma
+The doctors' portraits are original drawings, not photos. The clinic picture was made with Figma
 AI. Line icons are from [Lucide](https://lucide.dev) (ISC licence) and the department pictures from
 [Health Icons](https://healthicons.org) (CC0). The idea grew from the Prince Spark Academy CareQueue
 starter kit. The design and code were made with Claude, directed by Vasiharan B.

@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ApiError, call, getToken, setToken, type Area } from './api'
+import { SITE } from './native'
 import type { User } from './types'
 
 interface Session {
@@ -59,7 +60,7 @@ export function SessionProvider({ area, children }: { area: Area; children: Reac
     let closed = false
     const bump = () => setVersion((v) => v + 1)
     const open = () => {
-      socket = new WebSocket(`${location.origin.replace(/^http/, 'ws')}/ws/updates`)
+      socket = new WebSocket(`${SITE.replace(/^http/, 'ws')}/ws/updates`)
       socket.onopen = () => socket.send(JSON.stringify({ type: 'auth', token: getToken(area) }))
       socket.onmessage = (message) => {
         if (JSON.parse(message.data).type === 'ready') {

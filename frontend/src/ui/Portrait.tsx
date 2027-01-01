@@ -3,6 +3,7 @@ import { useId } from 'react'
 // Original drawings, not photos of anyone. Each is decoration beside a written name.
 const people = {
   arun: { skin: '#B9794F', shade: '#9E6440', hair: '#1C1715', scrub: '#0F7C88', scrub2: '#0B626C', style: 'side', beard: false, glasses: false },
+  siva: { skin: '#C08552', shade: '#A56D40', hair: '#17120F', scrub: '#2C5AA0', scrub2: '#224882', style: 'short', beard: false, glasses: true },
   nila: { skin: '#C98D62', shade: '#AE7449', hair: '#211816', scrub: '#2C5AA0', scrub2: '#224882', style: 'bun', beard: false, glasses: false },
   rahim: { skin: '#A96C45', shade: '#8E5735', hair: '#2A2523', scrub: '#3E6B5A', scrub2: '#305546', style: 'short', beard: true, glasses: false },
   meera: { skin: '#D8A27A', shade: '#BF8760', hair: '#2B1C16', scrub: '#8A3F5B', scrub2: '#6F3149', style: 'long', beard: false, glasses: true },

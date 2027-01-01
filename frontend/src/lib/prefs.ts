@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { inApp, nativeHush, nativeSpeak } from './native'
 
 export interface Prefs {
   large: boolean
@@ -29,6 +30,7 @@ export const usePrefs = () =>
 
 /** Speaks only when this phone has a voice for the language. */
 export function speak(text: string, language: string, onEnd?: () => void) {
+  if (inApp) return nativeSpeak(text, language, onEnd)
   if (!('speechSynthesis' in window)) return false
   const voice = speechSynthesis.getVoices().find((v) => v.lang.toLowerCase().startsWith(language))
   if (!voice) return false
@@ -40,3 +42,5 @@ export function speak(text: string, language: string, onEnd?: () => void) {
   speechSynthesis.speak(words)
   return true
 }
+
+export const hush = () => (inApp ? nativeHush() : speechSynthesis.cancel())

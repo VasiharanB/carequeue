@@ -23,6 +23,12 @@ export interface Doctor {
 /** What the public pages know about a doctor. Tokens only, never a patient's name. */
 export interface DoctorInfo extends Doctor {
   speaks: string[]
+  /** Monday is 0 */
+  weekdays: number[]
+  /** [["09:00", "13:00"], ["14:00", "16:00"]] */
+  sessions: [string, string][]
+  /** "off" has no hours today, "later" has not begun and "done" has finished. */
+  today: 'off' | 'later' | 'in' | 'done'
   consult_minutes: number
   waiting: number
   seeing: number | null
@@ -153,6 +159,8 @@ export interface QueueRow {
   visit_id: number
   token: number
   name: string
+  /** Empty when the clinic has no number */
+  phone: string
   has_app: boolean
   slot: string
   walk_in: boolean
@@ -176,12 +184,12 @@ export interface StaffQueue {
   delay: Delay | null
   affected: number
   rows: QueueRow[]
-  expected: { visit_id: number; token: number; name: string; slot: string }[]
+  expected: { visit_id: number; token: number; name: string; phone: string; slot: string }[]
 }
 
 export interface Overview {
   now: string
-  doctors: (Doctor & { waiting: number; delay: Delay | null })[]
+  doctors: (Doctor & { phone: string; waiting: number; delay: Delay | null })[]
   moves: number
   helps: number
   longest_wait: { token: number; doctor: string; since: string } | null

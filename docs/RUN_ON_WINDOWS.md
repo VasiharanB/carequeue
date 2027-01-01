@@ -15,26 +15,28 @@ same Docker files, not yet on a Windows computer.
 2. Open the extracted `carequeue` folder, the one that contains `docker-compose.yml`.
 3. Click the address bar, type `powershell` and press Enter.
 
-## 3. Start without AI
-
-```powershell
-docker compose up --build
-```
-
-The first start takes a few minutes. Then open <http://localhost:8000/demo>.
-Press Ctrl+C to stop.
-
-## 4. Start with Gemini
+## 3. Choose your private settings
 
 ```powershell
 Copy-Item .env.example .env
 notepad .env
 ```
 
-Set `AI_ENABLED=true` and `GEMINI_API_KEY=` to your key, save and close. Then:
+Put a password of 10 or more characters after `STAFF_PASSWORD=`. The other lines can stay empty. For AI,
+put your key after `GEMINI_API_KEY=`. Save and close.
+
+## 4. Start
 
 ```powershell
 docker compose up --build -d
+```
+
+The first start takes a few minutes. Then open <http://localhost:8000>, and <http://localhost:8000/staff>
+for the staff pages. Sign in there as `reception` or `admin` with your password.
+
+With a Gemini key, check it once:
+
+```powershell
 docker compose exec app python manage.py ai_check
 ```
 
@@ -53,7 +55,7 @@ docker compose ps                                       # What is running
 docker compose logs app --tail 50                       # Recent messages
 docker compose exec app python manage.py test --noinput # All server tests
 docker compose down                                     # Stop, keep the data
-docker compose down -v                                  # Stop and delete the demo data
+docker compose down -v                                  # Stop and delete every visit
 ```
 
 ## If something goes wrong

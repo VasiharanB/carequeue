@@ -127,6 +127,26 @@ class LiveUpdates(Story, TransactionTestCase):
 
         async_to_sync(run)()
 
+    def test_a_new_booking_follows_its_doctor_on_an_open_page(self):
+        other = self.new_patient()
+        token = issue(User.objects.get(username="other"))
+
+        async def run():
+            page = WebsocketCommunicator(application, "/ws/updates")
+            await page.connect()
+            await page.send_json_to({"type": "auth", "token": token})
+            self.assertEqual(await page.receive_json_from(), {"type": "ready"})
+            changed = {"type": "changed", "doctor": self.other.id}
+            await sync_to_async(other.post)(
+                "/api/my/visits", {"doctor": self.other.id, "date": str(self.visit.date), "slot": "11:00"}, format="json"
+            )
+            self.assertEqual(await page.receive_json_from(), changed)
+            await sync_to_async(self.staff)(f"doctors/{self.other.id}/walk-in", {"name": "Private"})
+            self.assertEqual(await page.receive_json_from(), changed)
+            await page.disconnect()
+
+        async_to_sync(run)()
+
     def test_wrong_token_is_closed(self):
         async def run():
             socket = WebsocketCommunicator(application, "/ws/updates")

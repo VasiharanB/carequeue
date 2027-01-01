@@ -1,3 +1,4 @@
+import hashlib
 from collections import Counter
 from datetime import timedelta
 
@@ -15,9 +16,13 @@ from rest_framework.views import APIView
 
 from .. import clock
 from ..models import AccessToken, DelayEvent, DemoClock, Doctor, Patient, QueueEntry, User
+from ..people import phone_key
 from ..services import booking, demo_space
 from ..services.errors import RuleError
 from . import auth, present
+
+
+MOST_TRIES = 10
 
 
 class Health(APIView):
@@ -27,8 +32,9 @@ class Health(APIView):
     authentication_classes = []
 
     def get(self, request):
-        with connection.cursor() as cursor:
-            cursor.execute("SELECT 1")
+        if not settings.DATABASE_URL:  # Asking a hosted database this often would never let it sleep.
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT 1")
         cache.get("health")
         return Response({"ok": True})
 
@@ -41,7 +47,7 @@ class Config(APIView):
 
     def get(self, request):
         hospital = demo_space.hospital(request)
-        data = {"demo": settings.DEMO_MODE, "public": settings.PUBLIC_DEMO, "now": clock.now()}
+        data = {"demo": settings.DEMO_MODE, "public": settings.PUBLIC_DEMO, "live": settings.LIVE_CLINIC, "now": clock.now()}
         if hospital:
             data["hospital"] = {"name": hospital.name, "name_ta": hospital.name_ta}
             if settings.DEMO_MODE:
@@ -67,9 +73,18 @@ class Login(APIView):
         name = data.validated_data["username"].strip()
         if settings.PUBLIC_DEMO:
             name = demo_space.username(name, demo_space.hospital(request))
+        if name.strip("+").replace(" ", "").isdigit():  # A phone number, however it is written
+            name = phone_key(name)
+        # Guessing one account's password is slow, wherever the tries come from.
+        tries = f"tries:{hashlib.sha256(name.lower().encode()).hexdigest()}"
+        if cache.get(tries, 0) >= MOST_TRIES:
+            raise RuleError("throttled", 429)
         user = authenticate(username=name, password=data.validated_data["password"])
         if not user:
+            cache.add(tries, 0, 15 * 60)
+            cache.incr(tries)
             raise RuleError("wrong_sign_in", 400)
+        cache.delete(tries)
         return Response({"token": auth.issue(user), "user": present.user(user)})
 
 
@@ -94,7 +109,7 @@ class Register(Login):
         data = RegisterInput(data=request.data)
         data.is_valid(raise_exception=True)
         d = data.validated_data
-        phone = d["phone"].replace(" ", "")
+        phone = phone_key(d["phone"])
         if User.objects.filter(username=phone).exists():
             raise RuleError("phone_in_use")
         with transaction.atomic():
@@ -162,12 +177,23 @@ class Doctors(Website):
         )
         return Response([
             {
-                **present.doctor(d), "speaks": d.speaks, "consult_minutes": d.consult_minutes,
+                **present.doctor(d), "speaks": d.speaks, "weekdays": d.weekdays, "sessions": d.sessions,
+                "today": self.today(d), "consult_minutes": d.consult_minutes,
                 "waiting": waiting[d.id], "seeing": seeing.get(d.id), "delay_minutes": late.get(d.id),
                 "free": [present.hm(s) for s in booking.open_slots(d, date)[:4]], "next_free": self.next_free(d, today),
             }
             for d in doctors
         ])
+
+    def today(self, doctor):
+        """Whether the doctor works today, and if the day has not begun or is over."""
+        now = clock.now()
+        if not booking.all_slots(doctor, now.date()):
+            return "off"
+        time = now.strftime("%H:%M")
+        if time < doctor.sessions[0][0]:
+            return "later"
+        return "done" if time >= doctor.sessions[-1][1] else "in"
 
     def next_free(self, doctor, today):
         for day in range(booking.BOOK_AHEAD_DAYS + 1):

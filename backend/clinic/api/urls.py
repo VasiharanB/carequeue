@@ -53,6 +53,7 @@ urlpatterns = [
     path("staff/report", staff.Report.as_view()),
     path("staff/audit", staff.Audit.as_view()),
     path("staff/settings", staff.HospitalSettings.as_view()),
+    path("staff/status", staff.Status.as_view()),
     path("staff/accounts", staff.Accounts.as_view()),
     path("staff/accounts/<int:pk>", staff.Accounts.as_view()),
 ]

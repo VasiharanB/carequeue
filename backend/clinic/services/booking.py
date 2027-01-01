@@ -6,6 +6,7 @@ same transaction that secures the new one. Neither can happen alone.
 
 from datetime import datetime, timedelta
 
+from django.conf import settings
 from django.db.models import Max
 
 from .. import clock
@@ -14,10 +15,11 @@ from .common import audit, doctor_lock, notify, publish
 from .errors import RuleError
 
 BOOK_AHEAD_DAYS = 14
+MOST_OPEN_VISITS = 3  # On the live link, so one account cannot fill a doctor's day
 
 
 def all_slots(doctor, date):
-    if date.weekday() == 6:  # Closed on Sunday
+    if date.weekday() == 6 or date.weekday() not in doctor.weekdays:  # The clinic is closed on Sunday
         return []
     slots = []
     for start, end in doctor.sessions:
@@ -68,6 +70,10 @@ def book(patient, doctor_id, date, slot, actor):
             patient=patient, doctor=doctor, date=date, status__in=["booked", "checked_in"]
         ).exists():
             raise RuleError("already_booked")
+        if settings.LIVE_CLINIC and Appointment.objects.filter(
+            patient=patient, date__gte=clock.today(), status__in=["booked", "checked_in"]
+        ).count() >= MOST_OPEN_VISITS:
+            raise RuleError("too_many_visits")
         visit = Appointment.objects.create(
             hospital=doctor.hospital,
             doctor=doctor,
@@ -79,7 +85,7 @@ def book(patient, doctor_id, date, slot, actor):
         )
         notify(visit, "booked", date=str(date), slot=slot.strftime("%H:%M"))
         audit(actor, "booked", doctor, visit.token, slot=slot.strftime("%H:%M"), date=str(date))
-        publish(doctor)
+        publish(doctor, patient.user_id)
         return visit
 
 

@@ -3,6 +3,7 @@ const en = {
   back: 'Back',
   loading: 'Loading',
   reconnecting: 'Connection lost. Trying again. Times may be old.',
+  waking: 'Connecting to the clinic. The first time can take about a minute.',
   signOut: 'Sign out',
   room: 'Room {{room}}',
   token: 'Token {{token}}',
@@ -16,7 +17,8 @@ const en = {
     title: 'CareQueue at City Care Clinic', at: 'at City Care Clinic', skip: 'Skip to the page', trail: 'You are here',
     hours: 'Mon to Sat, 8 AM to 1 PM and 2 to 5 PM', emergency: 'Emergency: call 108', clinic: 'Clinic', staff: 'Staff sign in',
     help: 'Need help?', desk: 'Front desk, ground floor', deskHours: 'Mon to Sat, 8 AM to 5 PM',
-    madeUp: 'A portfolio project. The clinic and every person here are made up.', estimates: 'Times shown are estimates.',
+    project: 'Student project, not a real clinic',
+    madeUp: 'A student project, not a real clinic. No medical care is given here, and most patients are assumed.', estimates: 'Times shown are estimates.',
   },
 
   signIn: {
@@ -24,6 +26,7 @@ const en = {
     intro: 'Book a visit, follow your turn, and see your choices if the doctor is late.',
     phone: 'Phone number', password: 'Password', name: 'Your name',
     passwordHint: 'At least 8 characters',
+    projectNote: 'This is a student project for adults, not a real clinic. Your name and number can be seen by the project’s staff accounts. Don’t enter health details.',
     submit: 'Sign in', create: 'Create account',
     toCreate: 'New here? Create an account', toSignIn: 'I have an account',
     demo: 'Continue as {{name}} (demo)',
@@ -66,7 +69,7 @@ const en = {
     intro: 'A delay can spoil a whole day. CareQueue checks the new time against your blood test, your bus and your work.',
     p1: 'You keep your place until a new time is confirmed.', p2: 'A test goes first only when the doctor and the lab agree.',
     p3: 'Urgent patients are decided by doctors, never by software.', how: 'See how it works', example: 'Example',
-    doctor: 'Dr. Arun Kumar', test: 'Blood test', o1: 'Keep my place', o2: 'Go to the blood test first', o3: 'See the doctor another day',
+    doctor: 'The doctor', test: 'Blood test', o1: 'Keep my place', o2: 'Go to the blood test first', o3: 'See the doctor another day',
   },
   doctors: {
     title: 'Find a doctor', intro: 'Choose a department, then pick a free time. Nothing is booked until you confirm.',
@@ -74,7 +77,7 @@ const en = {
     department: 'Department', anyDepartment: 'Any department', all: 'All', doctor: 'Doctor', anyDoctor: 'Any doctor', find: 'Find a time',
     rightNow: 'Right now', nextFree: 'Next free time', noneFree: 'None in the next days', next: 'Next free time: {{when}}.',
     onTime: 'On time', late: '{{minutes}} min late', speaks: 'Speaks {{languages}}', speaksLabel: 'Speaks',
-    sees: 'Sees patients', seesDays: 'Mon to Sat', length: 'Each visit', minutes: 'About {{count}} minutes',
+    sees: 'Sees patients', and: ' and ', done: 'Finished for today', begins: 'Starts at {{time}}', length: 'Each visit', minutes: 'About {{count}} minutes',
     freeToday: 'Free today', freeOn: 'Free on {{day}}', allTimes: 'See all times and days',
   },
   language: { ta: 'Tamil', en: 'English', hi: 'Hindi', ur: 'Urdu', ml: 'Malayalam' },
@@ -276,7 +279,7 @@ const en = {
   ask: {
     title: 'Ask CareQueue', heading: 'What would you like to know?',
     intro: 'Ask about checking in, your turn, delays or changing a time. I can’t change your visit.',
-    label: 'Your question', hint: 'This is a demo. Leave out names, phone numbers and health details.', send: 'Send', log: 'Questions and answers',
+    label: 'Your question', hint: 'Leave out names, phone numbers and health details.', send: 'Send', log: 'Questions and answers',
     topics: 'Common questions', topic: {
       checkIn: 'How do I check in?', ahead: 'How many people are ahead?', miss: 'What if I miss my turn?', plans: 'Will this delay affect my plans?',
     },
@@ -341,7 +344,7 @@ const en = {
   error: {
     error: 'Something went wrong. Please try again.', offline: 'No connection. Check your internet and try again.',
     invalid: 'Please check what you entered.', wrong_sign_in: 'That phone number or password isn’t right.',
-    phone_in_use: 'This phone number already has an account.', throttled: 'Too many tries. Wait a minute.',
+    phone_in_use: 'This phone number already has an account.', throttled: 'Too many tries. Wait a few minutes.', too_many_visits: 'You have 3 open visits. Finish or cancel one first.',
     slot_taken: 'That time was just taken. Please choose another.', already_booked: 'You already have a visit with this doctor that day.',
     doctor_unavailable: 'This doctor isn’t available right now.', wrong_code: 'That code isn’t right. Check the poster by the door.',
     not_today: 'You can check in on the day of your visit.', already_checked_in: 'You’re already checked in.',

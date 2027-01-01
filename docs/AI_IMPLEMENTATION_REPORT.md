@@ -6,10 +6,10 @@
 the real Gemini service has been tested**, because no key was available. A test with a
 deliberately wrong key did reach Google and was handled correctly.
 
-**Since then** the patient pages became a hospital website with four named, made-up doctors, and
-the whole app got a new look. The AI features kept the same rules, and only their appearance and
-the doctors' names changed. All tests were run again on it, plus `node e2e/desktop.mjs`, and
-passed: 107 of 107 server tests and every browser run. The screenshots below show the new look.
+**Since then** (1 January 2027) the app became a hospital website with one lasting clinic instead of a
+demo. Gemini now switches on as soon as the server has a key, and there are daily limits for each
+person and for the whole site. What is sent did not change: no names, numbers or visit details. The
+screenshots below show the practice clinic that the AI tests use.
 
 ## 1. Scope and status
 

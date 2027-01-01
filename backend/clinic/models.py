@@ -58,6 +58,10 @@ class Department(models.Model):
     name_ta = models.CharField(max_length=80, blank=True)
 
 
+def monday_to_saturday():
+    return [0, 1, 2, 3, 4, 5]
+
+
 class Doctor(models.Model):
     hospital = models.ForeignKey(Hospital, on_delete=models.CASCADE, related_name="doctors")
     department = models.ForeignKey(Department, on_delete=models.PROTECT, related_name="doctors")
@@ -68,8 +72,11 @@ class Doctor(models.Model):
     # Which drawn portrait the website shows, and the languages they speak: ["ta", "en"]
     portrait = models.CharField(max_length=20, blank=True)
     speaks = models.JSONField(default=list, blank=True)
-    # [["09:00", "13:00"], ["14:00", "17:00"]]
+    # Seen by signed-in staff only
+    phone = models.CharField(max_length=20, blank=True)
+    # [["09:00", "13:00"], ["14:00", "17:00"]] on each of these days. Monday is 0.
     sessions = models.JSONField(default=list)
+    weekdays = models.JSONField(default=monday_to_saturday)
     slot_minutes = models.PositiveSmallIntegerField(default=10)
     consult_minutes = models.PositiveSmallIntegerField(default=10)
     is_available = models.BooleanField(default=True)
@@ -83,6 +90,8 @@ class Patient(models.Model):
     user = models.OneToOneField(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="patient")
     name = models.CharField(max_length=80)
     phone = models.CharField(max_length=20, blank=True)
+    # Made up to fill the live clinic's days. See services/live.py.
+    assumed = models.BooleanField(default=False)
 
 
 class Appointment(models.Model):
@@ -293,6 +302,13 @@ class AuditLog(models.Model):
 
     class Meta:
         ordering = ["-id"]
+
+
+class AiUsage(models.Model):
+    """How many calls went to Gemini each day. No questions, no people."""
+
+    date = models.DateField(unique=True)
+    calls = models.PositiveIntegerField(default=0)
 
 
 class DemoClock(models.Model):

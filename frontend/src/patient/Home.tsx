@@ -8,7 +8,7 @@ import { Button, Chip, ErrorNote, Icon, LinkButton, MoreLink, type IconName } fr
 import { DepartmentIcon, type Department } from '../ui/icons'
 import { Portrait } from '../ui/Portrait'
 import { Timeline } from '../ui/Timeline'
-import { departmentsOf, DoctorStatus, openDays, useClinicTime, useNextFree } from './Doctors'
+import { departmentsOf, DoctorStatus, openDays, seesToday, useClinicTime, useNextFree } from './Doctors'
 import { Questions } from './Guide'
 import { Screen, wrap } from './Site'
 import { isActive, VisitRow } from './Visits'
@@ -28,8 +28,8 @@ const Team = () => (
   <div aria-hidden="true" className="relative mx-auto aspect-[760/580] w-[112%] max-w-[600px] max-lg:-ml-[6%] max-lg:sm:mx-auto max-lg:sm:w-full lg:absolute lg:-right-[3%] lg:bottom-0 lg:w-[min(760px,58vw)] lg:max-w-none">
     <div className="absolute -bottom-[33%] left-[8%] aspect-square w-[84%] rounded-full bg-disc" />
     <Portrait who="rahim" className="absolute -bottom-1 left-[1%] w-[46%]" />
-    <Portrait who="meera" className="absolute right-[1.5%] -bottom-1 w-[46%]" />
-    <Portrait who="nila" hold className="absolute -bottom-1 left-[21.7%] w-[56.6%]" />
+    <Portrait who="siva" className="absolute right-[1.5%] -bottom-1 w-[46%]" />
+    <Portrait who="arun" hold className="absolute -bottom-1 left-[21.7%] w-[56.6%]" />
   </div>
 )
 
@@ -189,7 +189,7 @@ function LateExample() {
 function DoctorCard({ doctor: d, day }: { doctor: DoctorInfo; day?: string }) {
   const { t } = useTranslation()
   const nextFree = useNextFree()
-  const facts = [[t('doctors.rightNow'), d.is_available ? t('home.waiting', { count: d.waiting }) : t('home.away')], [t('doctors.nextFree'), nextFree(d, day)]]
+  const facts = [[t('doctors.rightNow'), seesToday(d) ? t('home.waiting', { count: d.waiting }) : t(d.today === 'done' ? 'doctors.done' : 'home.away')], [t('doctors.nextFree'), nextFree(d, day)]]
   return (
     <article className="grid grid-cols-[118px_minmax(0,1fr)] overflow-hidden rounded-card bg-white shadow-card max-[374px]:flex max-[374px]:flex-col md:flex md:flex-col">
       <div className="relative overflow-hidden bg-brand-tint max-[374px]:h-[190px] md:h-[262px]"><Portrait who={d.portrait} className="absolute bottom-[min(0px,calc(100%-228px))] left-1/2 w-[170px] max-w-none -translate-x-1/2 md:top-4 md:bottom-auto md:w-[270px]" /></div>
@@ -226,7 +226,7 @@ function Board({ doctors, now }: { doctors: DoctorInfo[]; now?: string }) {
                 <td role="cell" className={cell}>{t('room', { room: d.room })}</td>
                 <td role="cell" className="py-5 pr-5 text-[2.125rem] leading-none font-bold tabular-nums max-md:col-start-1 max-md:row-span-4 max-md:row-start-1 max-md:p-0">
                   {d.seeing ?? <><span aria-hidden="true">–</span><span className="sr-only">{t('board.nobody')}</span></>}</td>
-                <td role="cell" className={cell}>{t('home.waiting', { count: d.waiting })}</td>
+                <td role="cell" className={cell}>{seesToday(d) ? t('home.waiting', { count: d.waiting }) : '–'}</td>
                 <td role="cell" className={`${cell} max-md:pt-2`}><DoctorStatus doctor={d} /></td>
               </tr>
             ))}
@@ -266,7 +266,7 @@ export function Home() {
       <LateExample />
       <section id="doctors" className={`scroll-mt-10 pb-14 lg:pb-24 ${wrap}`}>
         <Heading title={t('doctors.ours')} more={<MoreLink to="/doctors">{t('doctors.title')}</MoreLink>}>{t('doctors.oursD')}</Heading>
-        <div className="grid gap-4 md:grid-cols-2 lg:gap-5.5 xl:grid-cols-4">{doctors.map((d) => <DoctorCard key={d.id} doctor={d} day={day} />)}</div>
+        <div className="grid gap-4 md:grid-cols-2 lg:gap-5.5 xl:grid-cols-[repeat(auto-fit,minmax(270px,1fr))]">{doctors.map((d) => <DoctorCard key={d.id} doctor={d} day={day} />)}</div>
       </section>
       <Board doctors={doctors} now={now} />
       <section className={`grid grid-cols-[minmax(0,1fr)] items-start gap-9 lg:grid-cols-2 lg:gap-[72px] ${wrap} ${space}`}>

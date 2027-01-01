@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "io.github.vasiharanb.carequeue",
+    "sha256_cert_fingerprints": ["A7:C5:5A:56:23:17:82:D3:0D:4D:4F:EA:7B:19:B4:20:8B:94:F0:F3:8F:FF:C4:86:4F:B1:F3:1C:22:E1:49:0A"]
+  }
+}]
