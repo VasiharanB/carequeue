@@ -12,6 +12,8 @@ RUN npm run build
 FROM postgres:16-trixie
 COPY --from=python:3.13-slim-trixie /usr/local /usr/local
 COPY --from=redis:7-bookworm /usr/local/bin/redis-server /usr/local/bin/redis-server
+# The PostgreSQL image trusts no websites. Without this list every call to Gemini fails.
+COPY --from=python:3.13-slim-trixie /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 RUN ldconfig && useradd --system --create-home app
 ENV PYTHONUNBUFFERED=1 FRONTEND_DIST=/app/web PGDATA=/home/app/pg POSTGRES_HOST=/tmp \
     LIVE_CLINIC=true
@@ -21,6 +23,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY backend/ ./
 COPY --from=web /web/dist /app/web
 RUN python -m compileall -q .
+RUN python -c "import httpx2; assert httpx2.create_ssl_context().cert_store_stats()['x509_ca'] > 50"
 USER app
 # The database is made while building, so a sleeping demo wakes faster. It listens on a local
 # socket only, never on the network.
