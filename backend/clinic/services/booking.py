@@ -48,6 +48,11 @@ def free_slots(doctor, date):
     ]
 
 
+def open_slots(doctor, date):
+    """Free times that can be booked now. A doctor who is away takes no more bookings today."""
+    return [] if date == clock.today() and not doctor.is_available else free_slots(doctor, date)
+
+
 def next_token(doctor, date):
     top = Appointment.objects.filter(doctor=doctor, date=date).aggregate(top=Max("token"))["top"]
     return (top or 0) + 1

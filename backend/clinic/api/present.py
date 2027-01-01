@@ -33,6 +33,7 @@ def doctor(d):
         "room": d.room,
         "department": {"id": d.department_id, "name": d.department.name, "name_ta": d.department.name_ta},
         "is_available": d.is_available,
+        "portrait": d.portrait,
     }
 
 
@@ -195,7 +196,12 @@ def staff_queue(d, viewer):
     date = clock.today()
     plan = DayPlan(d, date)
     rows = []
-    for entry in QueueEntry.objects.filter(doctor=d, date=date).select_related("appointment__patient"):
+    entries = (
+        QueueEntry.objects.filter(doctor=d, date=date)
+        .select_related("appointment__patient", "appointment__time_constraint")
+        .prefetch_related("appointment__commitments", "appointment__help_requests", "appointment__reschedules")
+    )
+    for entry in entries:
         v = entry.appointment
         v.doctor, v.hospital = d, d.hospital
         est = plan.estimate(v) if entry.state == "waiting" else None
@@ -218,8 +224,8 @@ def staff_queue(d, viewer):
                 "conflicts": [clash(c) for c in recovery.conflicts(v, est)],
                 "commitments": [{"label": c.label, "time": hm(c.time)} for c in v.commitments.all()],
                 "limits": [{"kind": k, "time": hm(t)} for k, t in recovery.limits(v)],
-                "help_open": v.help_requests.filter(resolved_at=None).exists(),
-                "move_open": v.reschedules.filter(status__in=RescheduleRequest.OPEN).exists(),
+                "help_open": any(h.resolved_at is None for h in v.help_requests.all()),
+                "move_open": any(r.status in RescheduleRequest.OPEN for r in v.reschedules.all()),
             }
         )
     expected = d.appointments.filter(date=date, status="booked").select_related("patient").order_by("slot")

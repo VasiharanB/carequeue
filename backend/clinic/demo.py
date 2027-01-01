@@ -1,6 +1,6 @@
 """Fictional data for the demonstration. Every person here is made up.
 
-The story: 9:48 AM. Token 15 is booked with Doctor A at 10:00, has a blood test
+The story: 9:48 AM. Token 15 is booked with Dr. Arun Kumar at 10:00, has a blood test
 at 11:00 and must leave by noon. Then the doctor runs 40 minutes late.
 """
 
@@ -63,19 +63,19 @@ def seed(space=None):
     account("admin", "admin", "Hospital admin")
     account("reception", "reception", "Front desk")
 
-    def doctor(username, name, name_ta, room, dept, priority):
+    def doctor(username, name, name_ta, room, dept, priority, portrait, speaks):
         user = account(username, "doctor", name)
         return Doctor.objects.update_or_create(
             user=user,
             defaults={"hospital": hospital, "department": dept, "name": name, "name_ta": name_ta, "room": room,
                       "sessions": DAY, "slot_minutes": 10, "consult_minutes": 10, "is_available": True,
-                      "can_set_priority": priority},
+                      "can_set_priority": priority, "portrait": portrait, "speaks": speaks},
         )[0]
 
-    a = doctor("doctor.a", "Doctor A", "மருத்துவர் A", "2", general, True)
-    b = doctor("doctor.b", "Doctor B", "மருத்துவர் B", "3", general, False)
-    c = doctor("doctor.c", "Doctor C", "மருத்துவர் C", "5", bones, True)
-    doctor("doctor.d", "Doctor D", "மருத்துவர் D", "6", eyes, False)
+    a = doctor("doctor.a", "Dr. Arun Kumar", "டாக்டர் அருண் குமார்", "2", general, True, "arun", ["ta", "en"])
+    b = doctor("doctor.b", "Dr. Nila Raman", "டாக்டர் நிலா ராமன்", "3", general, False, "nila", ["ta", "en", "hi"])
+    c = doctor("doctor.c", "Dr. Rahim Khan", "டாக்டர் ரஹீம் கான்", "5", bones, True, "rahim", ["ta", "en", "ur"])
+    doctor("doctor.d", "Dr. Meera Joseph", "டாக்டர் மீரா ஜோசப்", "6", eyes, False, "meera", ["ta", "en", "ml"])
 
     me = account("patient", "patient", "Kavya S.")
     patient, _ = Patient.objects.update_or_create(
@@ -84,7 +84,8 @@ def seed(space=None):
 
     def visit(doc, token, slot, state=None, who=None, walk_in=False, name=None):
         slot = datetime.strptime(slot, "%H:%M").time()
-        person = who or Patient.objects.create(hospital=hospital, name=name or f"Sample patient {doc.name[-1]}{token}")
+        queue = {a.id: "A", b.id: "B", c.id: "C"}[doc.id]
+        person = who or Patient.objects.create(hospital=hospital, name=name or f"Sample patient {queue}{token}")
         begins = clock.at(date, slot)
         status = {None: "booked", "done": "completed"}.get(state, "checked_in")
         booked = Appointment.objects.create(
@@ -127,5 +128,11 @@ def seed(space=None):
     visit(b, 4, "10:20")
     visit(c, 1, "09:40", "in_room")
     visit(c, 2, "09:50", "waiting")
+    DelayEvent.objects.create(
+        doctor=c, date=date, minutes=15, reason="longer_visits", announced_at=clock.at(date, time(9, 42)),
+        resumes_at=clock.at(date, time(9, 57)),
+        message_en="Dr. Rahim Khan is running about 15 minutes late because earlier visits took longer.",
+        message_ta="முந்தைய வருகைகள் அதிக நேரம் எடுத்ததால் டாக்டர் ரஹீம் கான் சுமார் 15 நிமிடம் தாமதமாகப் பார்ப்பார்.",
+    )
     AccessToken.objects.filter(expires_at__lte=timezone.now()).delete()
     return hospital

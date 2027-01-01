@@ -48,7 +48,11 @@ export function SessionProvider({ area, children }: { area: Area; children: Reac
   // Live updates. The socket only says "changed"; the page then asks the API.
   const userId = user?.id
   useEffect(() => {
-    if (!userId) return
+    if (!userId) {
+      // The public pages show live numbers too. Without an account they simply ask again.
+      const again = setInterval(() => setVersion((v) => v + 1), REFRESH_MS)
+      return () => clearInterval(again)
+    }
     let socket: WebSocket
     let retry: ReturnType<typeof setTimeout>
     let wait = 1000
@@ -106,19 +110,25 @@ export function useLoad<T>(path: string | null) {
   const [data, setData] = useState<T | null>(null)
   const [error, setError] = useState<string | null>(null)
   const latest = useRef(0)
+  const shown = useRef(0)
   const reload = useCallback(() => {
     if (!path) return
     const mine = ++latest.current
     api<T>('GET', path)
       .then((value) => {
-        if (mine !== latest.current) return // A newer request has replaced this one.
+        if (mine < shown.current) return // The page already shows something newer.
+        shown.current = mine
         setData(value)
         setError(null)
       })
       .catch((e: ApiError) => mine === latest.current && setError(e.code))
   }, [api, path])
+  useEffect(() => {
+    shown.current = latest.current + 1 // An answer about the last path must not appear under this one.
+  }, [path])
   useEffect(reload, [reload, version])
   const replace = useCallback((value: T) => {
+    shown.current = latest.current + 1 // Answers to earlier requests are now out of date.
     setData(value)
     // Someone else may have changed the queue while this answer was on its way, so ask once more.
     reload()

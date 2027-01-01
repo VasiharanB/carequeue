@@ -23,7 +23,7 @@ export function QueueLine({ ahead, token, room }: { ahead: number; token: number
   const stop = (key: string, picture: ReactNode, name = '', strong = false) => (
     <div key={key} className="relative flex-none pb-8">
       {picture}
-      {name && <span className={`absolute bottom-0 text-sm whitespace-nowrap ${strong ? 'right-1/2 translate-x-1/2 font-semibold' : key === 'room' ? 'left-0' : 'left-1/2 -translate-x-1/2 text-muted'}`}>{name}</span>}
+      {name && <span className={`absolute bottom-0 text-sm whitespace-nowrap ${strong ? 'right-1/2 translate-x-1/2 font-semibold' : key === 'room' ? 'left-0' : 'left-0 text-muted lg:left-1/2 lg:-translate-x-1/2'}`}>{name}</span>}
     </div>
   )
   const line = (key: string, last: boolean) => (

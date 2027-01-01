@@ -280,9 +280,9 @@ class DraftNotice(AI, TestCase):
         reply = self.draft(minutes=35, reason="longer_visits").data
         self.assertEqual((reply["source"], fake.calls), ("gemini", [{"tone": "calm"}]))
         en, ta = reply["data"]["message_en"], reply["data"]["message_ta"]
-        self.assertEqual(en, "Thank you for your patience. Doctor A is running about 35 minutes late because earlier "
+        self.assertEqual(en, "Thank you for your patience. Dr. Arun Kumar is running about 35 minutes late because earlier "
                              "visits took longer. Please review your options in CareQueue or ask reception.")
-        self.assertTrue(ta.startswith("உங்கள் பொறுமைக்கு நன்றி. மருத்துவர் A") and "சுமார் 35 நிமிடம்" in ta)
+        self.assertTrue(ta.startswith("உங்கள் பொறுமைக்கு நன்றி. டாக்டர் அருண் குமார்") and "சுமார் 35 நிமிடம்" in ta)
 
     def test_no_reason_means_no_cause(self):
         self.fake(WORDS)
@@ -311,9 +311,9 @@ class DraftNotice(AI, TestCase):
         body = {**text, "approved": False}
         path = f"doctors/{self.doctor.id}/delay"
         self.assertEqual(self.staff(path, body).data["code"], "approval_needed")
-        self.assertEqual(DelayEvent.objects.count(), 0)
+        self.assertEqual(DelayEvent.objects.filter(doctor=self.doctor).count(), 0)
         self.assertEqual(self.staff(path, {**body, "approved": True}).status_code, 200)
-        self.assertEqual(DelayEvent.objects.get().message_ta, text["message_ta"])
+        self.assertEqual(DelayEvent.objects.get(doctor=self.doctor).message_ta, text["message_ta"])
 
 
 class Ask(AI, TestCase):
@@ -496,7 +496,7 @@ class Numbers(AI, TestCase):
         fake = self.pick(("longest_delay", "notice_current"), ("moves", "open_moves"), ("typical_wait", "wait_expected"))
         report = self.admin.get("/api/staff/report").data
         delay, moves, wait = self.ask_numbers()["data"]["insights"]
-        self.assertEqual((delay["value"], delay["doctors"]), (40, ["Doctor A"]))
+        self.assertEqual((delay["value"], delay["doctors"]), (40, ["Dr. Arun Kumar"]))
         self.assertEqual((moves["value"], moves["of"]), (report["moves_confirmed"], report["moves_requested"]))
         self.assertEqual(wait["value"], report["median_wait"])
         self.assertNotIn("Doctor", json.dumps(fake.calls))
@@ -505,7 +505,7 @@ class Numbers(AI, TestCase):
         self.late()
         self.staff(f"doctors/{self.other.id}/delay", {"minutes": 40, "reason": "none", "message_en": "x", "message_ta": "y", "approved": True})
         self.pick(("longest_delay", "notice_current"))
-        self.assertEqual(self.ask_numbers("longest_delay")["data"]["insights"][0]["doctors"], ["Doctor A", "Doctor B"])
+        self.assertEqual(self.ask_numbers("longest_delay")["data"]["insights"][0]["doctors"], ["Dr. Arun Kumar", "Dr. Nila Raman"])
 
     def test_nothing_measured_is_not_zero(self):
         fake = self.pick(("typical_wait", "wait_expected"))
@@ -513,6 +513,7 @@ class Numbers(AI, TestCase):
         reply = self.ask_numbers("typical_wait")
         self.assertEqual((reply["reason_code"], reply["data"]["insights"][0]["value"]), ("no_data", None))
         QueueEntry.objects.all().delete()
+        DelayEvent.objects.all().delete()
         self.assertEqual((self.ask_numbers()["reason_code"], fake.calls), ("no_data", []))
 
     def test_bad_picks_are_refused(self):

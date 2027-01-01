@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams } from 'react-router'
 import { speak, usePrefs } from '../lib/prefs'
@@ -6,11 +6,11 @@ import { useAction, useLoad, useSession } from '../lib/session'
 import { clockRange, clockTime } from '../lib/time'
 import type { Notice, Visit } from '../lib/types'
 import { useWide } from '../lib/wide'
-import { Banner, Button, Card, Chip, ErrorNote, FitChip, Icon, LinkButton, Note, NowCard, Steps } from '../ui'
+import { Button, Card, Chip, ErrorNote, FitChip, Icon, LinkButton, Note, NowCard, Steps } from '../ui'
 import { QueueLine } from '../ui/QueueLine'
 import { Timeline } from '../ui/Timeline'
 import { OptionCards } from './Options'
-import { Screen } from './PatientApp'
+import { Band, Screen } from './Site'
 import { clashText, doctorAndRoom, labelled, lanesOf, limitsOf, named, when } from './words'
 
 type Act = (path: string, body?: unknown) => Promise<boolean>
@@ -39,22 +39,21 @@ export function YourDay({ visit }: { visit: Visit }) {
 }
 
 /** The queue in words first, then as a picture. */
-function TurnHeading({ visit }: { visit: Visit }) {
+function TurnBand({ visit }: { visit: Visit }) {
   const { t } = useTranslation()
   const e = visit.estimate
   return (
-    <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-      <div className="flex flex-col gap-1.5 max-lg:order-2">
-        <h1 aria-live="polite" className="display">{t('turn.ahead', { count: e?.ahead ?? 0 })}</h1>
-        <p className="text-muted lg:text-lg">{doctorAndRoom(visit.doctor)}. {e && `${t('turn.likely', { range: clockRange(e.start_low, e.start_high) })}.`}</p>
-      </div>
-      <div className="flex flex-wrap gap-2">
-        <span className="contents lg:hidden"><Chip tone="brand">{t('token', { token: visit.token })}</Chip></span>
-        <Chip>{t('turn.updated', { time: clockTime(visit.now) })}</Chip>
-      </div>
-    </div>
+    <Band tone="dark" display live="polite" portrait={visit.doctor.portrait} title={t('turn.ahead', { count: e?.ahead ?? 0 })}
+      chips={<Chip>{t('token', { token: visit.token })}, {t('turn.updatedAt', { time: clockTime(visit.now) })}</Chip>}>
+      <p>{doctorAndRoom(visit.doctor)}. {e && `${t('turn.likely', { range: clockRange(e.start_low, e.start_high) })}.`}</p>
+    </Band>
   )
 }
+
+/** Any other moment of a visit: what is true now, in the same place as the turn. */
+const StateBand = ({ visit, title, children }: { visit: Visit; title: string; children?: ReactNode }) => (
+  <Band tone="dark" title={title} portrait={visit.doctor.portrait}>{children}</Band>
+)
 
 function QueueCard({ visit }: { visit: Visit }) {
   const { t } = useTranslation()
@@ -69,72 +68,54 @@ function QueueCard({ visit }: { visit: Visit }) {
 }
 
 /** The delay in one banner: how late, what the time was, and what it is likely to be now. */
-function DelayBanner({ visit, notice }: { visit: Visit; notice: Notice }) {
+function DelayBand({ visit, notice }: { visit: Visit; notice: Notice }) {
   const { t, i18n } = useTranslation()
   const p = notice.params as { was_low?: string; was_high?: string; minutes: number }
   const second = i18n.language === 'ta' ? 'en' : 'ta'
   const title = (lng: string) =>
     i18n.getFixedT(lng)('delay.title', { doctor: lng === 'ta' ? visit.doctor.name_ta || visit.doctor.name : visit.doctor.name, minutes: p.minutes })
   return (
-    <Banner tone="warn" icon="clock" live title={title(i18n.language)}>
+    <Band tone="warn" icon="clock" live="alert" title={title(i18n.language)}>
       <p lang={second}>{title(second)}</p>
       <p>{p.was_low && p.was_high && `${t('delay.was', { range: clockRange(p.was_low, p.was_high) })}. `}
         {visit.estimate && `${t('delay.now', { range: clockRange(visit.estimate.start_low, visit.estimate.start_high) })}. `}
         {t('turn.updated', { time: clockTime(notice.created_at) })}.</p>
-    </Banner>
+    </Band>
   )
 }
 
-/** On a phone the choices are the next page. A website has room for them here. */
-function DelayWarning({ visit, notice, act, busy, reload }: Props & { notice: Notice; reload: () => void }) {
+/** The delay, what it changes, and every choice, on one page */
+function DelayWarning({ visit, notice, reload }: { visit: Visit; notice: Notice; reload: () => void }) {
   const { t, i18n } = useTranslation()
-  const wide = useWide()
   const p = notice.params as { message_en: string; message_ta: string }
   const first = i18n.language === 'ta' ? 'ta' : 'en'
   const second = first === 'ta' ? 'en' : 'ta'
   const text = { en: p.message_en, ta: p.message_ta }
   const unknown = !limitsOf(visit).length && !visit.commitments.length
-  const changes = (
-    <Card>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2>{t('delay.changes')}</h2>
-        {!unknown && <FitChip conflicts={visit.conflicts} />}
-      </div>
-      <Timeline lanes={lanesOf(visit)} limits={limitsOf(visit)} />
-      {visit.conflicts.map((c) => <p key={c.kind + c.time}><strong>{clashText(c)}</strong></p>)}
-      {!visit.conflicts.length && !unknown && <p><strong>{t('delay.fits')}</strong></p>}
-      {!wide && visit.conflicts.length > 0 && <LinkButton look="quiet" size="desk" className="self-start !px-0" to={`/visit/${visit.id}/options#explain`}>{t('explain.ask')}</LinkButton>}
-      {unknown && <>
-        <p>{t('delay.noLimits')}</p>
-        <LinkButton look="quiet" size="desk" className="self-start !px-0" to={`/visit/${visit.id}/time`}>{t('day.add')}</LinkButton>
-      </>}
-    </Card>
-  )
-  const safe = <Note tone="good" icon="check" title={t('delay.safe')}>{t('delay.safeText', { token: visit.token })}</Note>
-  const message = (
-    <Card>
-      <h2>{t('delay.message')}</h2>
-      <p lang={first}>{text[first]}</p><p lang={second} className="text-muted">{text[second]}</p>
-    </Card>
-  )
-  if (wide)
-    return (
-      <Screen title={t('turn.bar')}>
-        <DelayBanner visit={visit} notice={notice} />
-        <div className="grid grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)] items-start gap-6">{changes}<div className="flex flex-col gap-6">{safe}{message}</div></div>
-        <h2 className="section pt-2">{t('options.title')}</h2>
-        <OptionCards visit={visit} done={reload} />
-      </Screen>
-    )
   return (
-    <Screen title={t('turn.bar')} footer={
-      <>
-        <LinkButton to={`/visit/${visit.id}/options`}>{t('turn.options')}</LinkButton>
-        <Button look="secondary" disabled={busy} onClick={() => act('read')}>{t('delay.keep')}</Button>
-      </>
-    }>
-      <DelayBanner visit={visit} notice={notice} />
-      {changes}{safe}{message}
+    <Screen title={t('turn.bar')} lift band={<DelayBand visit={visit} notice={notice} />}>
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-8">
+        <Card>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2>{t('delay.changes')}</h2>
+            {!unknown && <FitChip conflicts={visit.conflicts} />}
+          </div>
+          <Timeline lanes={lanesOf(visit)} limits={limitsOf(visit)} />
+          {visit.conflicts.map((c) => <p key={c.kind + c.time}><strong>{clashText(c)}</strong></p>)}
+          {!visit.conflicts.length && !unknown && <p><strong>{t('delay.fits')}</strong></p>}
+          {unknown && <>
+            <p>{t('delay.noLimits')}</p>
+            <LinkButton look="quiet" size="desk" className="self-start !px-0" to={`/visit/${visit.id}/time`}>{t('day.add')}</LinkButton>
+          </>}
+        </Card>
+        <Card>
+          <h2>{t('delay.message')}</h2>
+          <p lang={first}>{text[first]}</p><p lang={second} className="text-muted">{text[second]}</p>
+        </Card>
+      </div>
+      <div className="pt-6 lg:pt-8"><h2 className="section">{t('options.title')}</h2>
+        <p className="pt-2 text-muted lg:text-lg">{t('delay.safe')}. {t('delay.safeText', { token: visit.token })}</p></div>
+      <OptionCards visit={visit} done={reload} />
     </Screen>
   )
 }
@@ -187,7 +168,7 @@ function MoveStatus({ visit, act, busy }: Props) {
         { state: 'now', title: t('move.s2'), text: t('move.s2d') },
         { state: 'next', title: t('move.s3'), text: t('move.s3d') },
       ]} />
-      <Button look="secondary" size="desk" className="lg:self-start" disabled={busy} onClick={() => answer('withdrawn')}>{t('move.cancel')}</Button>
+      <Button look="secondary" size="desk" className="sm:self-start" disabled={busy} onClick={() => answer('withdrawn')}>{t('move.cancel')}</Button>
     </Card>
   )
 }
@@ -248,10 +229,10 @@ function MoveAnswer({ visit, notice, act, busy, error }: Props & { notice: Notic
   const at = when(String(notice.params.date), String(notice.params.slot))
   const yes = notice.kind === 'move_confirmed'
   return (
-    <Screen title={t('turn.bar')} hero={
-      <Banner live tone={yes ? 'good' : 'warn'} icon={yes ? 'check' : 'calendar'} title={t(yes ? 'move.confirmed' : 'move.declined', { when: at })}>
+    <Screen title={t('turn.bar')} lift={yes} band={
+      <Band live="alert" tone={yes ? 'good' : 'soft'} icon={yes ? 'tick' : 'calendar'} title={t(yes ? 'move.confirmed' : 'move.declined', { when: at })}>
         <p>{t(yes ? 'move.confirmedText' : 'move.declinedText')}</p>
-      </Banner>
+      </Band>
     } footer={
       <>
         <ErrorNote code={error} />
@@ -277,7 +258,7 @@ function useNow({ visit, act, busy }: Props) {
   if (!visit.allow_wait_elsewhere)
     return { soon: false, icon: 'person' as const, title: t('error.must_wait_inside'), text: near, button: null }
   return {
-    soon: false, icon: 'door' as const, title: t(out ? 'turn.steppedTitle' : 'turn.stepTitle'),
+    soon: false, icon: 'steps' as const, title: t(out ? 'turn.steppedTitle' : 'turn.stepTitle'),
     text: t('turn.step', { count: visit.return_when_ahead }),
     button: out ? back : <Button disabled={busy} onClick={() => act('waiting', { stepped_out: true })}>{t('turn.stepOut')}</Button>,
   }
@@ -286,57 +267,36 @@ function useNow({ visit, act, busy }: Props) {
 function Waiting(props: Props) {
   const { visit, error } = props
   const { t } = useTranslation()
-  const wide = useWide()
   const now = useNow(props)
   const openMove = visit.move?.status.startsWith('waiting')
-  const options = `/visit/${visit.id}/options`
-  const away = !visit.doctor.is_available && (
-    <Note tone="warn" icon="clock" title={t('turn.away', { doctor: named(visit.doctor) })}>{t('turn.awayText')}</Note>
-  )
-  const body = (
-    <>
-      <News {...props} />
-      {away}
-      {openMove && <MoveStatus {...props} />}
-      {visit.help && <HelpStatus {...props} />}
-    </>
-  )
-  if (wide)
-    return (
-      <Screen title={t('turn.bar')} hero={<TurnHeading visit={visit} />} aside={
-        <>
-          <ErrorNote code={error} />
-          <NowCard live={now.soon} icon={now.icon} title={now.title}><p>{now.text}</p>{now.button}</NowCard>
-          <Card>
-            <h2>{t('turn.moreTime')}</h2><p className="text-muted">{t('turn.moreTimeText')}</p>
-            {!openMove && <LinkButton look="secondary" size="desk" to={options}>{t('turn.options')}</LinkButton>}
-          </Card>
-          <Card>
-            <h2>{t('turn.question')}</h2><p className="text-muted">{t('turn.questionText')}</p>
-            <LinkButton look="secondary" size="desk" to={`/visit/${visit.id}/ask`}>{t('ask.title')}</LinkButton>
-          </Card>
-        </>
-      }>
-        {body}
-        <QueueCard visit={visit} />
-        <YourDay visit={visit} />
-      </Screen>
-    )
+  // Coming back is urgent, so on a phone that card moves above the queue.
+  const wide = useWide()
+  const first = !wide && (now.soon || visit.entry?.stepped_out)
+  const todo = <NowCard live={now.soon} icon={now.icon} title={now.title}><p>{now.text}</p>{now.button}</NowCard>
   return (
-    <Screen title={t('turn.bar')} footer={
+    <Screen title={t('turn.bar')} lift band={<TurnBand visit={visit} />} aside={
       <>
-        <ErrorNote code={error} />
-        {now.button}
-        {!openMove && <LinkButton look={now.button ? 'secondary' : 'primary'} to={options}>{t('turn.options')}</LinkButton>}
+        {!first && todo}
+        {!openMove && (
+          <Card>
+            <h2>{t('turn.changed')}</h2><p className="text-muted">{t('turn.changedText')}</p>
+            <LinkButton look="secondary" size="desk" to={`/visit/${visit.id}/options`}>{t('turn.options')}</LinkButton>
+          </Card>
+        )}
+        <Card>
+          <h2>{t('turn.question')}</h2><p className="text-muted">{t('turn.questionText')}</p>
+          <LinkButton look="secondary" size="desk" to={`/visit/${visit.id}/ask`}>{t('ask.title')}</LinkButton>
+        </Card>
       </>
     }>
-      <TurnHeading visit={visit} />
-      {now.soon && <Note live tone="warn" icon="bell" title={now.title}>{now.text}</Note>}
-      {body}
+      <ErrorNote code={error} />
+      {first && todo}
+      <News {...props} />
+      {!visit.doctor.is_available && <Note icon="clock" title={t('turn.away', { doctor: named(visit.doctor) })}>{t('turn.awayText')}</Note>}
+      {openMove && <MoveStatus {...props} />}
+      {visit.help && <HelpStatus {...props} />}
       <QueueCard visit={visit} />
       <YourDay visit={visit} />
-      {now.soon ? <Note icon="person" title={t('turn.moreTime')}>{t('turn.moreTimeText')}</Note>
-        : <Note icon={now.icon} title={now.title}>{now.text}</Note>}
     </Screen>
   )
 }
@@ -344,7 +304,6 @@ function Waiting(props: Props) {
 function Booked(props: Props) {
   const { visit, act, busy, error } = props
   const { t } = useTranslation()
-  const wide = useWide()
   const [asking, setAsking] = useState(false)
   const openMove = visit.move?.status.startsWith('waiting')
   const doctor = named(visit.doctor)
@@ -352,13 +311,13 @@ function Booked(props: Props) {
   const other = !openMove && <LinkButton look="secondary" to={`/visit/${visit.id}/options`}>
     {visit.conflicts.length ? t('turn.options') : t('booked.move')}</LinkButton>
   return (
-    <Screen title={t('turn.bar')} hero={
-      <Banner tone="good" icon="check" title={t('booked.title', { time: clockTime(visit.slot) })}>
-        <p>{when(visit.date, visit.slot)}. {doctorAndRoom(visit.doctor)}. {t('token', { token: visit.token })}.</p>
-      </Banner>
+    <Screen title={t('turn.bar')} lift band={
+      <Band tone="dark" display portrait={visit.doctor.portrait} title={t('booked.title', { time: clockTime(visit.slot) })} chips={<Chip>{t('token', { token: visit.token })}</Chip>}>
+        <p>{when(visit.date, visit.slot)}. {doctorAndRoom(visit.doctor)}.</p>
+      </Band>
     } aside={
       <>
-        {wide && <ErrorNote code={error} />}
+        <ErrorNote code={error} />
         <Card className="!gap-5">
           <h2>{t('booked.onDay')}</h2>
           <Steps items={[
@@ -366,7 +325,7 @@ function Booked(props: Props) {
             { state: 'next', title: t('booked.s2'), text: t('booked.s2d') },
             { state: 'next', title: t('booked.s3', { doctor }), text: t('booked.s3d', { room: visit.doctor.room }) },
           ]} />
-          {wide && arrived}{wide && other}
+          {arrived}{other}
         </Card>
         {asking ? (
           <Card className="ring-2 ring-brand">
@@ -377,7 +336,7 @@ function Booked(props: Props) {
           </Card>
         ) : <Button look="quiet" onClick={() => setAsking(true)}>{t('booked.cancel')}</Button>}
       </>
-    } footer={!wide && <><ErrorNote code={error} />{arrived}{other}</>}>
+    }>
       <News {...props} />
       {openMove && <MoveStatus {...props} />}
       {visit.help && <HelpStatus {...props} />}
@@ -389,16 +348,17 @@ function Booked(props: Props) {
 function Missed({ visit, act, busy, error }: Props) {
   const { t } = useTranslation()
   return (
-    <Screen title={t('turn.bar')} narrow footer={
+    <Screen title={t('turn.bar')} band={
+      <StateBand visit={visit} title={t('missed.title')}>
+        {visit.entry?.called_at && <p>{t('missed.text', { token: visit.token, time: clockTime(visit.entry.called_at) })}</p>}
+      </StateBand>
+    } footer={
       <>
         <ErrorNote code={error} />
         <Button disabled={busy} onClick={() => act('rejoin')}>{t('missed.rejoin')}</Button>
         {!visit.help && <Button look="secondary" disabled={busy} onClick={() => act('help', { topic: 'general' })}>{t('options.help')}</Button>}
       </>
     }>
-      <Banner tone="warn" icon="bell" title={t('missed.title')}>
-        {visit.entry?.called_at && <p>{t('missed.text', { token: visit.token, time: clockTime(visit.entry.called_at) })}</p>}
-      </Banner>
       <Card><h2>{t('missed.rejoinTitle')}</h2><p>{t('missed.rejoinText')}</p></Card>
       {visit.help && <HelpStatus visit={visit} act={act} busy={busy} error={error} />}
     </Screen>
@@ -452,23 +412,21 @@ export function VisitPage() {
   if (visit.state === 'missed' && visit.status === 'checked_in') return <Missed {...props} />
   if (visit.state === 'in_room')
     return (
-      <Screen title={t('turn.bar')} narrow>
-        <Banner tone="brand" icon="door" title={t('now.inRoom', { doctor: named(visit.doctor) })}><p>{t('now.inRoomText')}</p></Banner>
-      </Screen>
+      <Screen title={t('turn.bar')} band={<StateBand visit={visit} title={t('now.inRoom', { doctor: named(visit.doctor) })}><p>{t('now.inRoomText')}</p></StateBand>} />
     )
   if (visit.status === 'completed' || visit.status === 'cancelled') {
     const done = visit.status === 'completed'
     return (
-      <Screen title={t(`status.${visit.status}`)} back="/" narrow footer={
+      <Screen title={t(`status.${visit.status}`)} band={
+        <StateBand visit={visit} title={done ? t('done.title') : t('done.cancelled')}>
+          {done ? <p>{t('done.text')}</p> : <p>{when(visit.date, visit.slot)}. {doctorAndRoom(visit.doctor)}.</p>}
+        </StateBand>
+      } footer={
         <>
           {done && !visit.has_feedback && <LinkButton to={`/visit/${id}/feedback`}>{t('done.feedback')}</LinkButton>}
           <Button look={done && !visit.has_feedback ? 'secondary' : 'primary'} onClick={() => go('/')}>{t('done.home')}</Button>
         </>
-      }>
-        <Banner tone={done ? 'good' : 'info'} icon={done ? 'check' : 'calendar'} title={done ? t('done.title') : t('done.cancelled')}>
-          {done ? <p>{t('done.text')}</p> : <p>{when(visit.date, visit.slot)}. {doctorAndRoom(visit.doctor)}.</p>}
-        </Banner>
-      </Screen>
+      } />
     )
   }
   const delayNotice = visit.delay && visit.notifications.find((n) => !n.read && n.kind === 'delay')
@@ -476,6 +434,6 @@ export function VisitPage() {
   const answered = visit.move?.status.startsWith('waiting') || visit.help
   const moveNotice = visit.notifications.find((n) => !n.read && (n.kind === 'move_confirmed' || n.kind === 'move_declined'))
   if (moveNotice && !answered) return <MoveAnswer {...props} notice={moveNotice} />
-  if (delayNotice && !answered) return <DelayWarning {...props} notice={delayNotice} reload={reload} />
+  if (delayNotice && !answered) return <DelayWarning visit={visit} notice={delayNotice} reload={reload} />
   return visit.status === 'checked_in' ? <Waiting {...props} /> : <Booked {...props} />
 }

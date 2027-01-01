@@ -111,7 +111,7 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
     "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
-    "DEFAULT_THROTTLE_RATES": {"login": "1000/min" if TESTING else "20/min", "demo": "300/min"},
+    "DEFAULT_THROTTLE_RATES": {"login": "1000/min" if TESTING else "20/min", "demo": "300/min", "website": "600/min"},
     "EXCEPTION_HANDLER": "clinic.api.errors.handler",
 }
 

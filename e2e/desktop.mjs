@@ -35,8 +35,9 @@ async function sound(page, name) {
     if (document.documentElement.scrollWidth > innerWidth) out.push('sideways scroll')
     for (const el of document.querySelectorAll('a, button')) {
       const box = el.getBoundingClientRect()
+      if (box.width <= 1) continue // Hidden, or the skip link, which shows when it has focus.
       if (el.scrollWidth > el.clientWidth + 2 && getComputedStyle(el).display !== 'inline') out.push(`${el.textContent.trim()} is cut off`)
-      if (box.width && (box.height < 43.5 || box.left < 0 || box.right > innerWidth + 1)) out.push(`${el.textContent.trim()} ${Math.round(box.width)}x${Math.round(box.height)}`)
+      if (box.height < 43.5 || box.left < 0 || box.right > innerWidth + 1) out.push(`${el.textContent.trim()} ${Math.round(box.width)}x${Math.round(box.height)}`)
     }
     for (const el of document.querySelectorAll('h1, h2, h3')) {
       const box = el.getBoundingClientRect(), around = el.parentElement.getBoundingClientRect()
@@ -55,13 +56,33 @@ try {
   const visit = visits.find((v) => v.token === 15)
 
   const web = await open('/')
-  await snap(web, 'w01-sign-in')
-  await sound(web, 'sign in')
+  await see(web, '4 people waiting')
+  await snap(web, 'w01-home')
+  await sound(web, 'home')
+  await web.getByLabel('Department').selectOption({ label: 'Eye care' })
+  await web.getByRole('button', { name: 'Find a time' }).click()
+  await web.getByRole('article', { name: 'Dr. Meera Joseph' }).waitFor()
+  check(await web.getByRole('article').count() === 1, 'the department filter is off')
+  await web.getByRole('button', { name: 'All', exact: true }).click()
+  const rahim = web.getByRole('article', { name: 'Dr. Rahim Khan' })
+  await rahim.getByText('15 min late').waitFor()
+  await snap(web, 'w01-doctors')
+  await rahim.getByRole('link', { name: /^\d+:\d+ AM/ }).first().click()
+  await web.getByLabel('I need to leave by').fill('13:00')
+  await see(web, 'Sign in to book this time')
+  await snap(web, 'w01-doctor')
+  await web.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Patient guide' }).click()
+  await web.getByRole('link', { name: 'See an example' }).click()
+  await web.waitForFunction(() => Math.abs(document.getElementById('late').getBoundingClientRect().top) < 120)
+  step('the open pages: find, filter, a doctor, the guide and the example')
+  await web.getByRole('link', { name: 'Follow my turn' }).first().click()
   await web.getByRole('button', { name: 'Continue as Kavya' }).click()
+  await see(web, 'Everything fits')
+  await web.getByRole('link', { name: 'CareQueue' }).first().click()
   await see(web, 'Your visits')
   await snap(web, 'w02-home')
   await sound(web, 'home')
-  await web.getByRole('link', { name: 'My visit' }).click()
+  await web.getByRole('link', { name: 'Your visit', exact: true }).click()
   await see(web, 'Everything fits')
   await snap(web, 'w03-booked')
   await sound(web, 'booked')
@@ -78,7 +99,7 @@ try {
   await sound(web, 'my turn')
 
   const draft = { minutes: 40, reason: 'called_away' }
-  const texts = { message_en: 'Doctor A is running about 40 minutes late.', message_ta: 'மருத்துவர் A சுமார் 40 நிமிடம் தாமதமாகப் பார்ப்பார்.' }
+  const texts = { message_en: 'Dr. Arun Kumar is running about 40 minutes late.', message_ta: 'டாக்டர் அருண் குமார் சுமார் 40 நிமிடம் தாமதமாகப் பார்ப்பார்.' }
   await post(`staff/doctors/${visit.doctor.id}/delay`, { ...draft, ...texts, approved: true }, reception)
   await see(web, 'running about 40 minutes late')
   await snap(web, 'w06-delay')
@@ -96,9 +117,11 @@ try {
   await sound(web, 'confirm')
   step('queue, delay, options and the request')
 
-  const pages = [['/', 'home'], [`/visit/${visit.id}`, 'delay'], [`/visit/${visit.id}/options`, 'options'], [`/visit/${visit.id}/ask`, 'ask'],
+  const pages = [['/', 'home'], ['/doctors', 'doctors'], ['/guide', 'guide'], [`/visit/${visit.id}`, 'delay'], [`/visit/${visit.id}/options`, 'options'], [`/visit/${visit.id}/ask`, 'ask'],
     [`/visit/${visit.id}/time`, 'time'], ['/settings', 'settings'], [`/book/${visit.doctor.id}`, 'booking']]
-  for (const [width, language, large] of [[1440, 'ta', false], [1024, 'ta', true], [1024, 'en', false], [768, 'en', false], [390, 'ta', false], [390, 'en', false], [320, 'ta', true]]) {
+  // These pages are only read, so a few sizes are checked at the same time.
+  const some = async (list, work) => { const left = [...list]; await Promise.all([1, 2, 3].map(async () => { while (left.length) await work(left.shift()) })) }
+  await some([[1440, 'ta', false], [1024, 'ta', true], [1024, 'en', false], [768, 'en', false], [390, 'ta', false], [390, 'en', false], [320, 'ta', true]], async ([width, language, large]) => {
     const page = await open('/', { width, language, large, token })
     for (const [path, name] of pages) {
       await page.goto(base + path)
@@ -108,10 +131,10 @@ try {
       await snap(page, `z-${width}-${language}-${name}`)
     }
     await page.context().close()
-  }
+  })
   step('no sideways scroll and full-size buttons from 320 to 1440, English and Tamil')
 
-  for (const [width, large] of [[1440, false], [1024, true], [768, false], [390, false]]) {
+  await some([[1440, false], [1024, true], [768, false], [390, false]], async ([width, large]) => {
     const desk = await open('/staff', { width, large })
     await desk.getByRole('button', { name: 'Continue as Reception' }).click()
     await see(desk, 'Queues now')
@@ -124,7 +147,7 @@ try {
       await snap(desk, `y-${width}-staff${path.replace(/\W/g, '-')}`)
     }
     await desk.context().close()
-  }
+  })
   step('staff pages fit from 390 to 1440')
 
   // Booking in one page: time, plans and a summary.
@@ -141,6 +164,32 @@ try {
   await web.getByRole('button', { name: 'Save and book' }).click()
   await see(web, 'You’re booked for 3:00')
   step('book a time with a leave-by time on one page')
+
+  // Looking needs no account. Signing in at the last step keeps every choice.
+  const guest = await open(`/book/${visit.doctor.id + 3}`)
+  await guest.getByRole('button', { name: '3:30 PM' }).click()
+  await guest.getByLabel('I need to leave by').fill('16:45')
+  await guest.getByRole('button', { name: 'Continue as Kavya' }).click()
+  await guest.getByRole('button', { name: 'Save and book' }).click()
+  await see(guest, 'You’re booked for 3:30')
+  await see(guest, 'Leave by 4:45')
+  await guest.goto(`${base}/visit`)
+  await guest.locator('main a[href^="/visit/"]').nth(2).waitFor() // Several visits are a list, not a redirect.
+  await guest.context().close()
+  step('choices survive signing in at the last step')
+
+  // The menu on a phone
+  const pocket = await open('/', { width: 390, height: 844, token })
+  await pocket.getByRole('button', { name: 'Open the menu' }).click()
+  await snap(pocket, 'w14-menu')
+  await pocket.keyboard.press('Escape')
+  check(!(await pocket.locator('#menu').count()), 'Escape does not close the menu')
+  await pocket.getByRole('button', { name: 'Open the menu' }).click()
+  await pocket.locator('#menu').getByRole('link', { name: 'Contact' }).click()
+  await pocket.waitForFunction(() => Math.abs(document.getElementById('contact').getBoundingClientRect().top) < 120)
+  check(!(await pocket.locator('#menu').count()), 'the menu stays open')
+  await pocket.context().close()
+  step('the phone menu opens, closes and reaches a section')
 
   // The language button is remembered for the account too.
   await web.getByRole('button', { name: 'தமிழ்' }).click()
@@ -166,7 +215,7 @@ try {
   await post(`staff/doctors/${visit.doctor.id}/delay`, {}, reception, 'DELETE')
   const desk = await open('/staff')
   await desk.getByRole('button', { name: 'Continue as Reception' }).click()
-  const board = desk.getByRole('region', { name: 'Doctor A' }) // Every doctor has the same buttons.
+  const board = desk.getByRole('region', { name: 'Dr. Arun Kumar' }) // Every doctor has the same buttons.
   await board.getByRole('button', { name: 'Visit finished' }).click()
   for (const t of [12, 13, 14]) {
     await board.getByRole('button', { name: `Call token ${t}` }).click()
@@ -197,7 +246,7 @@ try {
   }
   await fits('called')
   await board.getByRole('button', { name: 'They came in' }).click()
-  await see(live, 'You’re with Doctor A')
+  await see(live, 'You’re with Dr. Arun Kumar')
   await fits('in-room')
   await board.getByRole('button', { name: 'Visit finished' }).click()
   await see(live, 'Your visit is finished')
@@ -207,7 +256,7 @@ try {
   await post('demo', { action: 'reset' })
   const slow = await open('/staff')
   await slow.getByRole('button', { name: 'Continue as Reception' }).click()
-  const column = slow.getByRole('region', { name: 'Doctor A' })
+  const column = slow.getByRole('region', { name: 'Dr. Arun Kumar' })
   const other = await signIn('reception')
   await slow.route('**/api/staff/entries/*/finish', async (route) => {
     const answer = await route.fetch()

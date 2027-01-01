@@ -28,17 +28,19 @@ try {
   const phone = await open('/', 390, 844)
   const desk = await open('/staff', 1280, 800)
   const doctor = await open('/staff', 1280, 800)
-  await see(phone, 'Keep your day')
-  await snap(phone, 'p01-sign-in')
-  await press(phone, 'Continue as Kavya')
-  await see(phone, 'Your visits')
-  await snap(phone, 'p02-home')
+  await see(phone, 'Keep the rest')
+  await see(phone, 'In the clinic now')
+  await snap(phone, 'p01-home')
+  const clinicNow = phone.getByRole('table')
+  for (const name of ['Meena', 'Joseph K', 'Kavya', 'Sample']) if ((await clinicNow.textContent()).includes(name)) throw Error('a patient name is public')
+  await follow(phone, 'Follow my turn')
+  await snap(phone, 'p02-sign-in')
   await press(desk, 'Continue as Reception')
-  await press(doctor, 'Doctor A', true)
+  await press(doctor, 'Dr. Arun Kumar', true)
   await see(desk, 'Queues now')
   await snap(desk, 's01-queues')
 
-  await phone.locator('a[href^="/visit/"]').first().click()
+  await press(phone, 'Continue as Kavya')
   await see(phone, 'Everything fits')
   await snap(phone, 'p03-booked')
   await follow(phone, 'I’ve reached the clinic')
@@ -62,7 +64,6 @@ try {
   await snap(phone, 'p06-delay')
   step('delay reaches the phone live, with the blood test clash')
 
-  await follow(phone, 'See my options')
   await see(phone, 'Choose what works for you')
   await snap(phone, 'p07-options')
   await phone.getByRole('button', { name: /^11:30/ }).click()
@@ -87,8 +88,7 @@ try {
   // Second path: the test goes first.
   await phone.goto('about:blank') // A reset removes the visit this page shows.
   await fetch(base + '/api/demo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"action":"reset"}' })
-  await phone.goto(base + '/')
-  await phone.locator('a[href^="/visit/"]').first().click()
+  await phone.goto(base + '/visit')
   await follow(phone, 'I’ve reached the clinic')
   await phone.getByRole('textbox').fill('CARE24')
   await press(phone, 'Check in')
@@ -97,7 +97,6 @@ try {
   await follow(desk, 'Delay notice')
   await desk.getByRole('checkbox').check()
   await press(desk, 'Approve and send')
-  await follow(phone, 'See my options')
   await press(phone, 'Ask for help')
   await see(phone, 'Reception is looking at your day')
   await snap(phone, 'p11-help')
@@ -124,7 +123,7 @@ try {
   step('a doctor sets priority and the patient sees no details')
 
   await desk.goto(base + '/staff')
-  const board = desk.getByRole('region', { name: 'Doctor A' }) // Every doctor has the same buttons.
+  const board = desk.getByRole('region', { name: 'Dr. Arun Kumar' }) // Every doctor has the same buttons.
   await press(board, 'The delay is over')
   await press(board, 'Visit finished')
   for (const token of [16, 12, 13, 14]) {
@@ -156,9 +155,9 @@ try {
   await phone.goto(base + '/settings')
   await phone.getByLabel('தமிழ்').check()
   await phone.goto(base + '/')
-  await see(phone, 'எந்த மருத்துவரைப்')
+  await see(phone, 'எங்கள் மருத்துவர்கள்')
   await snap(phone, 'p17-tamil')
-  await follow(phone, 'மருத்துவர் B')
+  await follow(phone, /தேர்ந்தெடுங்கள், டாக்டர் நிலா ராமன்/)
   await phone.getByRole('button', { name: /^\d+:\d+ PM$/ }).last().click() // A time, not a day.
   await follow2(phone)
   step('booking works in Tamil')
@@ -172,7 +171,7 @@ try {
   await see(desk, 'waiting now')
   await snap(desk, 's08-overview')
   const both = await open('/demo', 1440, 900)
-  await both.frameLocator('iframe[title="Patient phone"]').getByText('Keep your day').waitFor()
+  await both.frameLocator('iframe[title="Patient phone"]').getByText('Keep the rest').waitFor()
   await both.frameLocator('iframe[title="Staff screen"]').getByText('Continue as Reception').waitFor()
   await snap(both, 'd01-side-by-side')
   const admin = await open('/staff', 1280, 800)
@@ -195,8 +194,7 @@ try {
 }
 
 async function follow2(page) {
-  await press(page, 'தொடரவும்')
-  await press(page, 'தவிர்த்து முன்பதிவு செய்')
+  await press(page, 'சேமித்து முன்பதிவு செய்')
   await see(page, 'முன்பதிவு ஆகிவிட்டது')
   await snap(page, 'p18-tamil-booked')
 }

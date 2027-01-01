@@ -7,7 +7,7 @@ import type { LaterSlot, Option, Visit } from '../lib/types'
 import { Button, Card, Chip, ErrorNote, FitChip, LinkButton } from '../ui'
 import { doctorLane, Timeline } from '../ui/Timeline'
 import { Explain } from './Explain'
-import { Heading, Screen } from './PatientApp'
+import { Band, Screen } from './Site'
 import { clashText, doctorAndRoom, labelled, limitsOf, named, otherLanes, when } from './words'
 
 /** Visit Recovery: real choices side by side. None is marked as recommended. */
@@ -17,10 +17,9 @@ export function Options() {
   const go = useNavigate()
   const { data: visit, error } = useLoad<Visit>(`my/visits/${id}`)
   const home = `/visit/${id}`
-  if (!visit) return <Screen title={t('options.bar')} back={home}><ErrorNote code={error} /></Screen>
+  if (!visit) return <Screen title={t('options.bar')}><ErrorNote code={error} /></Screen>
   return (
-    <Screen title={t('options.bar')} back={home}>
-      <Heading title={t('options.title')}>{t('options.intro', { time: clockTime(visit.now) })}</Heading>
+    <Screen title={t('options.bar')} band={<Band title={t('options.title')} crumbs={[[t('turn.bar'), home], [t('options.bar')]]}><p>{t('options.intro', { time: clockTime(visit.now) })}</p></Band>}>
       <OptionCards visit={visit} done={() => go(home)} />
     </Screen>
   )
@@ -54,7 +53,7 @@ export function OptionCards({ visit, done }: { visit: Visit; done: () => void })
         if (o.kind === 'stay' || o.kind === 'wait_elsewhere') {
           const stay = o.kind === 'stay'
           return (
-            <Card key={o.kind} className="lg:!p-6">
+            <Card key={o.kind} className="lg:!p-6.5">
               <FitChip conflicts={o.conflicts ?? []} />
               <h2>{stay ? (checkedIn ? t('options.stay') : t('delay.keep')) : t('options.wait')}</h2>
               {o.estimate && <Finish low={o.estimate.finish_low} high={o.estimate.finish_high} />}
@@ -68,7 +67,7 @@ export function OptionCards({ visit, done }: { visit: Visit; done: () => void })
         }
         if (o.kind === 'later_slot') return <Later key={o.kind} visit={visit.id} slots={o.slots ?? []} />
         return (
-          <Card key={o.kind} className="lg:!p-6">
+          <Card key={o.kind} className="lg:!p-6.5">
             <Chip tone="brand">{t('options.staff')}</Chip>
             <h2>{t('options.help')}</h2>
             <p className="text-muted">{t('options.helpText')} {test && t('options.helpTest', { name: labelled(test) })}</p>
@@ -86,7 +85,7 @@ export function OptionCards({ visit, done }: { visit: Visit; done: () => void })
 function Finish({ low, high }: { low: string; high: string }) {
   const { t } = useTranslation()
   return (
-    <p className="text-sm text-muted">{t('options.finish')}<br /><strong className="text-[1.625rem] leading-[1.25] font-bold text-ink">{clockRange(low, high)}</strong></p>
+    <p className="text-sm text-muted">{t('options.finish')}<br /><strong className="text-[1.75rem] leading-[1.2] font-bold text-ink">{clockRange(low, high)}</strong></p>
   )
 }
 
@@ -99,7 +98,7 @@ function Later({ visit, slots }: { visit: number; slots: LaterSlot[] }) {
   const list = all ? slots : (fits.length ? fits : slots).slice(0, 3)
   const days = [...new Set(list.map((s) => s.date))]
   return (
-    <Card className="lg:!p-6">
+    <Card className="lg:!p-6.5">
       <Chip tone="brand">{t('options.staff')}</Chip>
       <h2>{t('options.later')}</h2>
       <p className="text-muted">{t('options.laterText')}</p>
@@ -132,21 +131,20 @@ export function Confirm() {
   const visit = useLoad<Visit>(`my/visits/${id}`).data
   const { busy, error, run } = useAction()
   const [date, slot] = [query.get('date') ?? '', query.get('slot') ?? '']
-  if (!visit || !date || !slot) return <Screen title={t('confirm.bar')} back={`/visit/${id}/options`}>{null}</Screen>
+  if (!visit || !date || !slot) return <Screen title={t('confirm.bar')}>{null}</Screen>
   const send = () => run(async () => {
     await api('POST', `my/visits/${id}/move`, { date, slot })
     await api('POST', `my/visits/${id}/read`, {})
     go(`/visit/${id}`)
   })
   return (
-    <Screen title={t('confirm.bar')} back={`/visit/${id}/options`} narrow footer={
+    <Screen title={t('confirm.bar')} narrow band={<Band narrow title={t('confirm.title', { when: when(date, slot) })} crumbs={[[t('turn.bar'), `/visit/${id}`], [t('options.bar'), `/visit/${id}/options`], [t('confirm.bar')]]}><p>{t('confirm.intro')}</p></Band>} footer={
       <>
         <ErrorNote code={error} />
         <Button disabled={busy} onClick={send}>{t('confirm.send')}</Button>
         <LinkButton look="secondary" to={`/visit/${id}/options`}>{t('confirm.back')}</LinkButton>
       </>
     }>
-      <Heading title={t('confirm.title', { when: when(date, slot) })}>{t('confirm.intro')}</Heading>
       <Card className="!gap-4 divide-y divide-line [&>*:not(:last-child)]:pb-4">
         <div className="flex flex-col gap-1">
           <span className="text-sm text-muted">{t('confirm.have')}</span>

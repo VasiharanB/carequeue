@@ -22,7 +22,7 @@ Press Ctrl+C to stop. `docker compose down -v` also deletes the data.
 | Page | Who it is for |
 | --- | --- |
 | `/demo` | Patient phone and staff screen side by side, for presenting |
-| `/` | Patient pages: an app on a phone, a website on a computer |
+| `/` | The clinic's website: doctors, free times, the live board, booking and your visit |
 | `/staff` | Reception, doctors and admin |
 
 The sign-in pages have one-tap demo buttons. To type a sign-in instead, use
@@ -31,20 +31,20 @@ The sign-in pages have one-tap demo buttons. To type a sign-in instead, use
 
 ## The demo story
 
-The demo clinic always starts at 9:48 AM. Kavya has token 15 with Doctor A at
+The demo clinic always starts at 9:48 AM. Kavya has token 15 with Dr. Arun Kumar at
 10:00, a blood test at 11:00, and must leave by noon.
 
-1. **Phone:** continue as Kavya, open the visit, and check in with `CARE24`.
-2. **Staff:** continue as Reception, choose **Delay notice** under Doctor A, read both
-   messages, tick the box and approve.
+1. **Phone:** choose **Follow my turn**, continue as Kavya, and check in with `CARE24`.
+2. **Staff:** continue as Reception, choose **Delay notice** under Dr. Arun Kumar, read
+   both messages, tick the box and approve.
 3. **Phone:** the delay appears by itself, with the clash marked on the day strip.
-   Choose **See my options**, then 11:30 AM, then **Send request**. The old place stays.
+   The choices are on the same page. Pick 11:30 AM, then **Send request**. The old place stays.
 4. **Staff:** open **Requests** and confirm. The phone updates, and the day fits again.
 
 **Start the story again** resets it. **10 minutes later** moves the clinic clock.
 
 Another path: on the phone choose **Ask for help**. Reception records the time
-the lab agreed to, Doctor A must agree, then Kavya decides.
+the lab agreed to, Dr. Arun Kumar must agree, then Kavya decides.
 
 ## How it is built
 
@@ -61,7 +61,7 @@ backend/clinic/services/coordinate.py  "Can the test go first?"
 backend/clinic/api/                  What each role may see and do
 backend/clinic/services/ai/          Optional Gemini help, its checks and local wording
 backend/practice_ai.py               Stand-in for rehearsing without a key
-frontend/src/patient/                Patient app (English and Tamil)
+frontend/src/patient/                The website (English and Tamil)
 frontend/src/staff/                  Staff app (English)
 ```
 
@@ -135,6 +135,9 @@ layout, page widths from 320 to 1440 pixels, and booking. All three scripts rese
 
 ## Work on the code
 
+Updating an older copy? Migration 0003 adds a portrait and languages to each doctor. Docker runs
+it by itself. Otherwise run `migrate`, then `seed_demo` to get the four named doctors.
+
 You need Python 3.13, Node 22, PostgreSQL 16 and Redis 7. Create a PostgreSQL
 user and database, both named `carequeue`, with the password `carequeue`.
 Set `DEBUG=true` and `DEMO_MODE=true`, then:
@@ -151,7 +154,8 @@ In a second terminal, run `npm install` and `npm run dev` in `frontend`.
 
 ## Done and not done
 
-**Works now:** accounts and four roles, booking, QR or code check-in, a queue per
+**Works now:** an open website with doctors, free times and a live board that shows tokens only,
+accounts and four roles, booking, QR or code check-in, a queue per
 doctor, live updates, delay notices, time budget, recovery options, rescheduling
 with consent, test-first requests, walk-ins, missed calls, clinical priority,
 feedback, daily numbers, clinic rules, activity log, Tamil and English for
@@ -180,30 +184,35 @@ gives each visitor a made-up clinic of their own, refuses new accounts and keeps
 
 ## The look
 
-A calm hospital look: white cards, one deep teal, and amber only where something needs your
-eye, such as a delay or an overlap. Red is kept for emergencies and clinical priority. The
-type is Figtree, with Noto Sans Tamil for Tamil. It was designed in Figma first, from
-wireframes to a small design system, and then built here.
+A hospital website: deep teal, white cards, drawn doctors, and amber only for a delay or an
+overlap. Red is kept for emergencies and clinical priority. The type is Figtree, with Noto Sans
+Tamil for Tamil. It was planned in Figma first: a site map, wireframes, a design system, then the
+pages.
 
-![My visit on a computer](docs/images/my-visit.png)
+![The home page](docs/images/home.png)
 
+- **Look first, sign in last.** Doctors, free times and the board are open to anyone. Signing in
+  at the last step keeps the time and the plans already chosen.
+- **The board shows tokens only.** The open pages never receive a patient's name.
 - **Queue position:** the room, the people before you, then you. "3 people before you" is
-  always in words too, and nobody is named.
+  always in words too.
 - **Your day:** one row for each appointment, on one time line, with the time you must leave.
   Only the part that overlaps turns amber, and a sentence says the same thing.
 - **Choices look equal:** every option has the same outlined button, so none looks advised.
-- **Two layouts, one app:** below 1024 pixels it is a phone app. From 1024 pixels it is a
-  website, where a delay and the choices share one page, and so do the time and the plans.
 - **Staff** get one board with every doctor's queue, and the next step at the bottom of each.
 
-![Every queue on one board](docs/images/staff-board.png)
+![My visit](docs/images/my-visit.png)
 
 ![A delay and the choices on one page](docs/images/delay-and-options.png)
+
+![Every queue on one board](docs/images/staff-board.png)
 
 Checked in Chrome only, at 320 to 1440 pixels, with larger text and in Tamil. Real phones,
 Safari, Firefox and screen readers have not been checked.
 
 ## Credits
 
-The clinic picture on the home page was made with Figma AI. The idea grew from the Prince Spark Academy CareQueue starter kit. The design and
-code were made with Claude, directed by Vasiharan B.
+The four doctors are original drawings of made-up people. The clinic picture was made with Figma
+AI. Line icons are from [Lucide](https://lucide.dev) (ISC licence) and the department pictures from
+[Health Icons](https://healthicons.org) (CC0). The idea grew from the Prince Spark Academy CareQueue
+starter kit. The design and code were made with Claude, directed by Vasiharan B.

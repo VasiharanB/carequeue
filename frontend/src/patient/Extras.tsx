@@ -7,8 +7,8 @@ import { setPrefs, speak, usePrefs, type Prefs } from '../lib/prefs'
 import { useAction, useLoad, useSession } from '../lib/session'
 import { today } from '../lib/time'
 import type { VisitBrief } from '../lib/types'
-import { Banner, Button, Card, ErrorNote, Icon, LinkButton, Note, Radios } from '../ui'
-import { Heading, Screen } from './PatientApp'
+import { Button, Card, ErrorNote, Icon, LinkButton, Note, Radios } from '../ui'
+import { Band, Screen } from './Site'
 import { doctorAndRoom, named, when } from './words'
 
 /** Opened from the visit, or by the QR code at the door (/checkin?code=...). */
@@ -22,10 +22,15 @@ export function CheckIn() {
   const visits = useLoad<VisitBrief[]>('my/visits').data
   const { busy, error, run } = useAction()
   const [code, setCode] = useState(query.get('code') ?? '')
-  if (!visits || !config) return <Screen title={t('checkin.bar')} back="/">{null}</Screen>
+  if (!visits || !config) return <Screen title={t('checkin.bar')}>{null}</Screen>
   const ready = visits.filter((v) => v.status === 'booked' && v.date === today(config.now))
   const visit = ready.find((v) => (id ? String(v.id) === id : true))
-  if (!visit) return <Screen title={t('checkin.bar')} back="/" narrow><Note icon="clock" title={t('checkin.none')} /></Screen>
+  if (!visit) return (
+    <Screen title={t('checkin.bar')} narrow band={<Band narrow title={t('checkin.bar')} crumbs={[[t('nav.home'), '/'], [t('checkin.bar')]]} />}>
+      <Note icon="clock" title={t('checkin.none')} />
+      <LinkButton look="secondary" to="/visit" className="sm:self-start">{t('home.yourVisits')}</LinkButton>
+    </Screen>
+  )
   const submit = (event: FormEvent) => {
     event.preventDefault()
     run(async () => {
@@ -34,8 +39,7 @@ export function CheckIn() {
     })
   }
   return (
-    <Screen title={t('checkin.bar')} back={`/visit/${visit.id}`} narrow>
-      <Heading title={t('checkin.title')}>{t('checkin.intro', { doctor: named(visit.doctor) })}</Heading>
+    <Screen title={t('checkin.bar')} narrow band={<Band narrow title={t('checkin.title')} crumbs={[[t('turn.bar'), `/visit/${visit.id}`], [t('checkin.bar')]]}><p>{t('checkin.intro', { doctor: named(visit.doctor) })}</p></Band>}>
       <Card>
         <strong>{when(visit.date, visit.slot)}</strong>
         <p className="text-sm text-muted">{doctorAndRoom(visit.doctor)}. {t('token', { token: visit.token })}</p>
@@ -67,23 +71,21 @@ export function Feedback() {
   const [sent, setSent] = useState(false)
   if (sent)
     return (
-      <Screen title={t('feedback.bar')} narrow footer={<LinkButton to="/">{t('done.home')}</LinkButton>}>
-        <Banner live tone="good" icon="check" title={t('feedback.thanks')}><p>{t('feedback.thanksText')}</p></Banner>
-      </Screen>
+      <Screen title={t('feedback.bar')} narrow footer={<LinkButton to="/">{t('done.home')}</LinkButton>}
+        band={<Band narrow live="alert" tone="good" icon="tick" title={t('feedback.thanks')}><p>{t('feedback.thanksText')}</p></Band>} />
     )
   const send = () => run(async () => {
     await api('POST', `my/visits/${id}/feedback`, { knew_wait: knew, in_time: inTime, comment })
     setSent(true)
   })
   return (
-    <Screen title={t('feedback.bar')} back={`/visit/${id}`} narrow footer={
+    <Screen title={t('feedback.bar')} narrow band={<Band narrow title={t('feedback.title')} crumbs={[[t('turn.bar'), `/visit/${id}`], [t('feedback.bar')]]}><p>{t('feedback.intro')}</p></Band>} footer={
       <>
         <ErrorNote code={error} />
         <Button disabled={busy || !knew || !inTime} onClick={send}>{t('feedback.send')}</Button>
         <LinkButton look="quiet" to="/">{t('feedback.skip')}</LinkButton>
       </>
     }>
-      <Heading title={t('feedback.title')}>{t('feedback.intro')}</Heading>
       <div className="flex flex-col gap-6">
         <Radios name="knew" label={t('feedback.knew')} value={knew} onChange={setKnew}
           choices={[['yes', t('feedback.yes')], ['partly', t('feedback.partly')], ['no', t('feedback.no')]]} />
@@ -118,13 +120,12 @@ export function Settings() {
     </label>
   )
   return (
-    <Screen title={t('home.settings')} back="/" narrow>
+    <Screen title={t('home.settings')} narrow band={<Band narrow title={t('home.settings')} crumbs={[[t('nav.home'), '/'], [t('nav.settings')]]} />}>
       <Card>
         <Radios name="language" row value={i18n.language as 'en' | 'ta'} onChange={change}
           label={<span className="text-lg">{t('settings.language')}</span>} choices={[['en', 'English', 'en'], ['ta', 'தமிழ்', 'ta']]} />
         <p className="text-sm text-muted">{t('settings.both')}</p>
       </Card>
-      <h1 className="sr-only">{t('home.settings')}</h1>
       <Card>
         <h2>{t('settings.easier')}</h2>
         {toggle('large', t('settings.large'), t('settings.largeText'))}

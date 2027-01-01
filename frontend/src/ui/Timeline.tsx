@@ -62,7 +62,8 @@ export function Timeline({ lanes, limits }: { lanes: Lane[]; limits: Limit[] }) 
           {lanes.map((lane) => (
             <li key={lane.name + lane.start} className="flex flex-col gap-1 @min-[480px]:flex-row @min-[480px]:items-center @min-[480px]:gap-0">
               <p className="flex max-w-full flex-wrap gap-x-4 pr-2 text-sm @min-[480px]:w-[11.5rem] @min-[480px]:flex-none @min-[480px]:flex-col">
-                <strong>{lane.name}</strong><span className="text-muted">{clockRange(lane.start, lane.end)}</span>
+                <strong>{lane.name}</strong><span className="text-muted">{/* The bar runs from the earliest call to the latest finish, so its words say so. */}
+                  {clockRange(lane.start, lane.end, lane.kind === 'doctor' ? 'day.span' : 'range')}</span>
               </p>
               <div aria-hidden="true" className="relative h-7 min-w-0 flex-1 @max-[479px]:flex-none rounded-lg bg-neutral-soft @min-[480px]:h-8">
                 <div className={`absolute inset-y-0 rounded-lg ${lane.kind === 'doctor' ? 'bg-brand' : 'bg-brand-dark'}`} style={place([lane.start, lane.end])} />

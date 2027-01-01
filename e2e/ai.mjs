@@ -37,6 +37,10 @@ const check = (value, text) => { if (!value) throw Error(text) }
 const snap = (page, name) => shots && page.screenshot({ path: `${shots}/${name}.png`, fullPage: true })
 const see = (page, text) => page.getByText(text).first().waitFor()
 const press = (page, name, exact = false) => page.getByRole('button', { name, exact }).first().click()
+const askFrom = async (page, menu = 'Open the menu', ask = 'Ask a question') => {
+  await page.getByRole('button', { name: menu }).click()
+  await page.locator('#menu').getByRole('link', { name: ask }).click()
+}
 const fits = async (page, name) => check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `sideways scroll: ${name}`)
 
 try {
@@ -94,7 +98,6 @@ try {
   const phone = await open(`/visit/${visit.id}`, { session: { patient: me } })
   await see(phone, 'may overlap your')
   await snap(phone, 'a02-delay')
-  await phone.getByRole('link', { name: 'Explain my options' }).click()
   await see(phone, 'Not sure how these compare?')
   await phone.waitForTimeout(400)
   check(!aiCalls.some((u) => u.endsWith('explain')), 'asked the AI without a tap')
@@ -114,7 +117,7 @@ try {
 
   // Questions
   const tamil = await open(`/visit/${visit.id}`, { session: { patient: me }, language: 'ta' })
-  await tamil.getByRole('link', { name: 'CareQueue-இடம் கேளுங்கள்' }).click()
+  await askFrom(tamil, 'பட்டியலைத் திற', 'கேள்வி கேளுங்கள்')
   await tamil.getByRole('button', { name: 'எனக்கு முன் எத்தனை பேர்' }).click()
   await see(tamil, 'பேர் இருக்கிறார்கள்.')
   await tamil.getByRole('textbox').fill('இந்தத் தாமதம் என் திட்டங்களைப் பாதிக்குமா?')
@@ -124,7 +127,7 @@ try {
   await tamil.getByRole('link', { name: 'என் விருப்பங்களைப் பார்' }).waitFor()
   await snap(tamil, 'a04-ask-tamil')
   step('Tamil questions, one of them sent with the keyboard')
-  await phone.getByRole('link', { name: 'Ask CareQueue' }).click()
+  await askFrom(phone)
   for (const [question, answer] of [['yes', 'I can’t book, change or send'], ['My chest hurts', 'speak with clinic staff'],
     ['Who is before me?', 'anything about other patients']]) {
     await phone.getByRole('textbox').fill(question)
@@ -134,7 +137,7 @@ try {
   await snap(phone, 'a05-ask-limits')
   await phone.getByRole('link', { name: 'Back' }).click()
   await see(phone, 'Choose what works for you')
-  await phone.getByRole('link', { name: 'Ask CareQueue' }).click()
+  await askFrom(phone)
   check(!(await phone.getByText('My chest hurts').count()), 'the conversation was kept')
   await phone.goto(`${base}/ask`)
   await press(phone, 'How many people are ahead?')
@@ -151,8 +154,6 @@ try {
   await press(small, 'எனது விருப்பங்களை விளக்கவும்')
   await see(small, 'டோக்கன் 15')
   await fits(small, 'options at 320 in large Tamil')
-  const pill = await small.getByRole('link', { name: 'CareQueue-இடம் கேளுங்கள்' }).boundingBox()
-  check(pill.x + pill.width <= 320, 'the Ask button is cut off')
   await snap(small, 'a06-small-tamil')
   await small.goto(`${base}/visit/${visit.id}/ask`)
   await press(small, 'என் முறையைத் தவறவிட்டால்')
@@ -190,11 +191,11 @@ try {
     await page.goto(base + (frame ? '/demo' : '/ask'))
     const view = frame ? await (await page.waitForSelector('iframe[title="Patient phone"]')).contentFrame() : page.mainFrame()
     const words = language === 'ta'
-      ? { ask: 'CareQueue-இடம் கேளுங்கள்', speak: 'கேள்வியைப் பேசுங்கள்', allow: 'மைக்ரோஃபோனைப்', cancel: 'ரத்து', stop: 'நிறுத்து', read: 'சத்தமாகப் படி', send: 'அனுப்பு' }
-      : { ask: 'Ask CareQueue', speak: 'Speak your question', allow: 'Use the microphone', cancel: 'Cancel', stop: 'Stop', read: 'Read aloud', send: 'Send' }
+      ? { speak: 'கேள்வியைப் பேசுங்கள்', allow: 'மைக்ரோஃபோனைப்', cancel: 'ரத்து', stop: 'நிறுத்து', read: 'சத்தமாகப் படி', send: 'அனுப்பு' }
+      : { speak: 'Speak your question', allow: 'Use the microphone', cancel: 'Cancel', stop: 'Stop', read: 'Read aloud', send: 'Send' }
     const button = (text, exact) => view.getByRole('button', { name: text, exact }).first()
     const box = view.getByRole('textbox').first()
-    if (frame) await view.getByRole('link', { name: words.ask }).click()
+    if (frame) await askFrom(view)
     const calls = aiCalls.length
     await button(words.speak).click()
     check(!(await view.evaluate(() => window.rec)), 'listened before explaining')
@@ -234,7 +235,7 @@ try {
   // Admin
   const admin = await open('/staff/report', { width: 1280, height: 900, session: { staff: await signIn('admin') } })
   await press(admin, 'Explain', true)
-  await see(admin, 'Doctor A has the longest announced delay, about 40 minutes.')
+  await see(admin, 'Dr. Arun Kumar has the longest announced delay, about 40 minutes.')
   await see(admin, withAi ? 'What did the AI see?' : 'AI is off on this server.')
   await press(admin, 'Find themes')
   await see(admin, 'Made-up sample, not clinic feedback')

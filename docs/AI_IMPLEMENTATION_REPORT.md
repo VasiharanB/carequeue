@@ -6,10 +6,10 @@
 the real Gemini service has been tested**, because no key was available. A test with a
 deliberately wrong key did reach Google and was handled correctly.
 
-**Later the same day** the patient pages also became a desktop website, and the whole app got a
-new hospital look. The AI features kept the same rules, and only their appearance changed. All
-tests were run again on it, plus `node e2e/desktop.mjs`, and passed. The screenshots below
-show the new look.
+**Since then** the patient pages became a hospital website with four named, made-up doctors, and
+the whole app got a new look. The AI features kept the same rules, and only their appearance and
+the doctors' names changed. All tests were run again on it, plus `node e2e/desktop.mjs`, and
+passed: 107 of 107 server tests and every browser run. The screenshots below show the new look.
 
 ## 1. Scope and status
 

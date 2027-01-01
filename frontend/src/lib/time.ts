@@ -20,12 +20,12 @@ export const clockTime = (value: string | number) => {
   return `${bare(total)}\u00a0${half(total)}`
 }
 
-/** "10:40 to 11:10 AM" */
-export const clockRange = (low: string | number, high: string | number) => {
+/** "10:40 to 11:10 AM", or other words around the same two times */
+export const clockRange = (low: string | number, high: string | number, words: 'range' | 'day.span' = 'range') => {
   const [a, b] = [low, high].map((v) => (typeof v === 'number' ? v : minutes(v)))
-  if (a === b) return clockTime(a)
+  if (a === b && words === 'range') return clockTime(a)
   const start = half(a) === half(b) ? bare(a) : clockTime(a)
-  return i18n.t('range', { a: start, b: clockTime(b) })
+  return i18n.t(words, { a: start, b: clockTime(b) })
 }
 
 export const today = (now: string) => new Intl.DateTimeFormat('en-CA', { timeZone: ZONE }).format(new Date(now))

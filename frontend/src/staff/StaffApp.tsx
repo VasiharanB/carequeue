@@ -29,7 +29,7 @@ export function Page({ title, sub, actions, children }: { title: string; sub?: s
   return (
     <main className="mx-auto flex w-full max-w-[1280px] min-w-0 flex-1 flex-col gap-6 px-4 pt-7 pb-10 sm:px-9 lg:pt-9">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-col gap-1"><h1>{title}</h1>{sub && <p className="text-muted">{sub}</p>}</div>
+        <div className="flex flex-col gap-1"><h1 className="!text-[1.875rem] lg:!text-[2.25rem]">{title}</h1>{sub && <p className="text-muted">{sub}</p>}</div>
         {actions && <div className="flex flex-wrap items-center gap-3">{actions}</div>}
       </div>
       {children}
@@ -39,9 +39,9 @@ export function Page({ title, sub, actions, children }: { title: string; sub?: s
 
 /** One number with its name above it and what it is made of below */
 export const Tiles = ({ items }: { items: [name: string, value: string, note: string][] }) => (
-  <dl className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-4">
+  <dl className="grid grid-cols-2 overflow-hidden rounded-card bg-white shadow-card xl:grid-cols-4">
     {items.map(([name, value, note]) => (
-      <div key={name} className="flex flex-col rounded-card bg-white px-4 py-4 shadow-card sm:px-6 sm:py-5">
+      <div key={name} className="-mb-px -ml-px flex flex-col border-b border-l border-line px-4 py-4 sm:px-6 sm:py-5">
         <dt className="text-sm text-muted">{name}</dt>
         <dd className="text-[2rem] leading-[1.3] font-bold">{value}</dd>
         <dd className="text-sm text-muted">{note}</dd>
@@ -70,12 +70,12 @@ function SignIn() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-[440px] flex-col justify-center gap-5 px-5 py-10">
       <Logo size={56} />
-      <div><h1>CareQueue staff</h1><p className="text-muted">Sign in to run your clinic’s queues.</p></div>
+      <div><h1 className="!text-[2.25rem]">CareQueue staff</h1><p className="text-muted">Sign in to run your clinic’s queues.</p></div>
       {config?.demo && (
         <Panel title="Try the demo">
           <Button disabled={busy} onClick={() => enter('reception', DEMO_PASSWORD)}>Continue as Reception</Button>
-          <div className="grid grid-cols-2 gap-3">
-            <Button look="secondary" disabled={busy} onClick={() => enter('doctor.a', DEMO_PASSWORD)}>Doctor A</Button>
+          <div className="grid grid-cols-2 gap-3 [&>*]:!px-3">
+            <Button look="secondary" disabled={busy} onClick={() => enter('doctor.a', DEMO_PASSWORD)}>Dr. Arun Kumar</Button>
             <Button look="secondary" disabled={busy} onClick={() => enter('admin', DEMO_PASSWORD)}>Admin</Button>
           </div>
           <p className="text-sm text-muted">Every person and visit here is made up.</p>
@@ -114,19 +114,19 @@ function Shell() {
   ]
   return (
     <div className="flex min-h-dvh flex-col lg:flex-row">
-      <header className="on-dark flex-none bg-brand-dark text-white lg:w-60">
+      <header className="on-dark flex-none bg-deep text-[#dcecee] lg:w-62">
        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 lg:sticky lg:top-0 lg:h-dvh lg:flex-col lg:flex-nowrap lg:items-stretch lg:gap-8 lg:overflow-y-auto lg:py-7">
-        <span className="flex items-center gap-3 text-2xl font-semibold lg:px-2"><Logo />CareQueue</span>
+        <span className="flex items-center gap-3 lg:px-2"><Logo size={42} /><span><strong className="block text-[1.3125rem] leading-[1.1] font-bold text-white">CareQueue</strong><span className="block text-sm leading-tight text-[#a9c8cd]">at {user.hospital.name}</span></span></span>
         <nav aria-label="Staff" className="flex flex-wrap gap-1.5 max-lg:order-last max-lg:w-full lg:flex-col">
           {links.filter((l) => l[3]).map(([to, icon, text]) => (
             <NavLink key={to} to={to} end={to === '/staff'} className={({ isActive }) =>
-              `flex min-h-12 items-center gap-3 rounded-control px-4 ${isActive ? 'bg-brand font-semibold' : 'hover:bg-white/10'}`}>
+              `flex min-h-12 items-center gap-3 rounded-control px-4 ${isActive ? 'bg-brand font-semibold text-white' : 'hover:bg-white/10'}`}>
               <Icon name={icon} size={20} />{text}
             </NavLink>
           ))}
         </nav>
-        <div className="ml-auto flex items-center gap-x-4 text-sm lg:mt-auto lg:ml-0 lg:flex-col lg:items-start lg:px-4">
-          <span className="max-sm:hidden">Signed in as {user.name}<br />{user.hospital.name}</span>
+        <div className="ml-auto flex items-center gap-x-4 text-sm lg:mt-auto lg:ml-0 lg:flex-col lg:items-start lg:border-t lg:border-[#24525b] lg:px-2 lg:pt-4">
+          <span className="flex items-center gap-3 max-sm:hidden"><Icon name="account" /><span>Signed in as<br /><strong className="text-white">{user.name}</strong></span></span>
           <button type="button" onClick={signOut} className="min-h-11 font-semibold underline underline-offset-4">Sign out</button>
         </div>
        </div>
@@ -151,5 +151,5 @@ export default function StaffApp() {
   useEffect(() => {
     document.documentElement.lang = 'en'
   }, [])
-  return <SessionProvider area="staff"><Shell /></SessionProvider>
+  return <div className="min-h-dvh bg-page"><SessionProvider area="staff"><Shell /></SessionProvider></div>
 }

@@ -8,7 +8,7 @@ import type { Visit, VisitBrief } from '../lib/types'
 import { Button, Card, ErrorNote, Icon, LinkButton, Note } from '../ui'
 import { pointText, ReadAloud, Source } from './AiBits'
 import { Dictate } from './Dictate'
-import { Heading, Screen } from './PatientApp'
+import { Band, Screen } from './Site'
 import { doctorAndRoom, when } from './words'
 
 interface Data { topic: string; points: Point[]; navigation: string | null; needs_visit: boolean; as_of: string | null }
@@ -52,7 +52,7 @@ function Talk({ visitId, first, choose }: { visitId: number | null; first?: stri
     time: [`/visit/${visitId}/time`, t('day.add')], settings: ['/settings', t('home.settings')],
   }
   return (
-    <Screen title={t('ask.title')} back={from ?? (visitId ? `/visit/${visitId}` : '/')} noAsk hero={<Heading title={t('ask.heading')}>{t('ask.intro')}</Heading>} aside={
+    <Screen title={t('ask.title')} band={<Band title={t('ask.heading')} crumbs={[[t('back'), from ?? (visitId ? `/visit/${visitId}` : '/')], [t('ask.title')]]}><p>{t('ask.intro')}</p></Band>} aside={
       <>
         <Card>
           <h2 id="ask-topics">{t('ask.topics')}</h2>

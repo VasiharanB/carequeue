@@ -74,6 +74,7 @@ class DayPlan:
             self.delay_left = max(self.delay.resumes_at - now, timedelta(0))
 
         self.people = []  # (order, earliest, appointment id)
+        self.waiting = []  # The place in line of everyone who has checked in
         self.active = None
         start = now if date == now.date() else clock.at(date, datetime.min.time())
         grace = timedelta(minutes=doctor.hospital.late_grace_minutes)
@@ -82,7 +83,8 @@ class DayPlan:
             if entry.state in ("called", "in_room"):
                 self.active = entry
             elif entry.state == "waiting":
-                self.people.append(((not entry.priority, entry.rank, entry.id), start, entry.appointment_id))
+                self.waiting.append((not entry.priority, entry.rank, entry.id))
+                self.people.append((self.waiting[-1], start, entry.appointment_id))
 
         for visit in Appointment.objects.filter(doctor=doctor, date=date, status="booked"):
             slot = clock.at(date, visit.slot)
@@ -116,8 +118,7 @@ class DayPlan:
     def ahead_of(self, entry):
         """People who have checked in and will be seen first."""
         mine = (not entry.priority, entry.rank, entry.id)
-        waiting = QueueEntry.objects.filter(doctor=self.doctor, date=self.date, state="waiting")
-        return sum((not e.priority, e.rank, e.id) < mine for e in waiting)
+        return sum(place < mine for place in self.waiting)
 
     def _range(self, start, ahead, floor):
         spread = 3 + 2 * min(ahead, 8) + 0.15 * self.delay_left.total_seconds() / 60

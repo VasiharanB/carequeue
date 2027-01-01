@@ -14,7 +14,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from .. import clock
-from ..models import AccessToken, DemoClock, Doctor, Patient, QueueEntry, User
+from ..models import AccessToken, DelayEvent, DemoClock, Doctor, Patient, QueueEntry, User
 from ..services import booking, demo_space
 from ..services.errors import RuleError
 from . import auth, present
@@ -129,22 +129,59 @@ class Me(APIView):
         return Response(present.user(request.user))
 
 
-class Doctors(APIView):
-    def get(self, request):
-        doctors = Doctor.objects.filter(hospital=request.user.hospital).select_related("department").order_by("id")
-        waiting = Counter(
-            QueueEntry.objects.filter(doctor__in=doctors, date=clock.today(), state="waiting").values_list("doctor", flat=True)
-        )
-        return Response([{**present.doctor(d), "waiting": waiting[d.id]} for d in doctors])
+class Website(APIView):
+    """Open to people who have not signed in, so nothing here may name or describe a patient."""
 
+    permission_classes = [AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "website"
 
-class Slots(APIView):
-    def get(self, request, doctor_id):
-        doctor = Doctor.objects.get(pk=doctor_id, hospital=request.user.hospital)
+    def hospital(self):
+        person = self.request.user
+        return person.hospital if person.is_authenticated else demo_space.hospital(self.request)
+
+    def day(self, default=""):
         try:
-            date = serializers.DateField().to_internal_value(request.query_params.get("date", ""))
+            return serializers.DateField().to_internal_value(self.request.query_params.get("date", default))
         except serializers.ValidationError:
             raise RuleError("invalid", 400) from None
+
+
+class Doctors(Website):
+    """Every doctor with the board's numbers (tokens only) and the first free times of one day."""
+
+    def get(self, request):
+        doctors = Doctor.objects.filter(hospital=self.hospital()).select_related("department").order_by("id")
+        today = clock.today()
+        date = self.day(today.isoformat())
+        entries = QueueEntry.objects.filter(doctor__in=doctors, date=today)
+        waiting = Counter(entries.filter(state="waiting").values_list("doctor", flat=True))
+        seeing = dict(entries.filter(state__in=["called", "in_room"]).values_list("doctor", "appointment__token"))
+        late = dict(
+            DelayEvent.objects.filter(doctor__in=doctors, date=today, cleared_at=None).values_list("doctor", "minutes")
+        )
+        return Response([
+            {
+                **present.doctor(d), "speaks": d.speaks, "consult_minutes": d.consult_minutes,
+                "waiting": waiting[d.id], "seeing": seeing.get(d.id), "delay_minutes": late.get(d.id),
+                "free": [present.hm(s) for s in booking.open_slots(d, date)[:4]], "next_free": self.next_free(d, today),
+            }
+            for d in doctors
+        ])
+
+    def next_free(self, doctor, today):
+        for day in range(booking.BOOK_AHEAD_DAYS + 1):
+            date = today + timedelta(days=day)
+            slots = booking.open_slots(doctor, date)
+            if slots:
+                return {"date": date, "slot": present.hm(slots[0])}
+        return None
+
+
+class Slots(Website):
+    def get(self, request, doctor_id):
+        doctor = Doctor.objects.get(pk=doctor_id, hospital=self.hospital())
+        date = self.day()
         free = set(booking.free_slots(doctor, date))
         now = clock.now()
         slots = [s for s in booking.all_slots(doctor, date) if clock.at(date, s) > now]

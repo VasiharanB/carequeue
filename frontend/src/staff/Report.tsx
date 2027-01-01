@@ -36,9 +36,9 @@ export function Report() {
       <Panel title="By doctor">
         <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Numbers by doctor">
           <table className="w-full text-left">
-            <thead><tr className="text-sm text-muted">{['Doctor', 'Seen', 'Waiting', 'Missed call', 'Typical wait'].map((h) => <th key={h} scope="col" className="py-2 pr-4">{h}</th>)}</tr></thead>
+            <thead><tr className="text-sm text-muted">{['Doctor', 'Seen', 'Waiting', 'Missed call', 'Typical wait'].map((h) => <th key={h} scope="col" className="py-2 pr-2 align-bottom last:pr-0 sm:pr-4">{h}</th>)}</tr></thead>
             <tbody>{data.doctors.map((d) => (
-              <tr key={d.doctor} className="border-t border-line"><th scope="row" className="py-3 pr-4 whitespace-nowrap">{d.doctor}</th>
+              <tr key={d.doctor} className="border-t border-line"><th scope="row" className="py-3 pr-2 whitespace-nowrap sm:pr-4">{d.doctor}</th>
                 <td>{d.seen}</td><td>{d.waiting}</td><td>{d.missed}</td><td>{d.median_wait === null ? 'None yet' : `${d.median_wait} min`}</td></tr>
             ))}</tbody>
           </table>

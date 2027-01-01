@@ -8,9 +8,19 @@ const en = {
   token: 'Token {{token}}',
   estimates: 'Times are estimates. We check them again if anything changes.',
 
-  nav: { label: 'Main', home: 'Home', ask: 'Ask a question', settings: 'Settings' },
+  nav: {
+    label: 'Main', home: 'Home', ask: 'Ask a question', settings: 'Settings', menu: 'Open the menu', close: 'Close the menu',
+    departments: 'Departments', doctors: 'Doctors', visit: 'Your visit', guide: 'Patient guide', contact: 'Contact', book: 'Book a visit',
+  },
+  site: {
+    title: 'CareQueue at City Care Clinic', at: 'at City Care Clinic', skip: 'Skip to the page', trail: 'You are here',
+    hours: 'Mon to Sat, 8 AM to 1 PM and 2 to 5 PM', emergency: 'Emergency: call 108', clinic: 'Clinic', staff: 'Staff sign in',
+    help: 'Need help?', desk: 'Front desk, ground floor', deskHours: 'Mon to Sat, 8 AM to 5 PM',
+    madeUp: 'A portfolio project. The clinic and every person here are made up.', estimates: 'Times shown are estimates.',
+  },
 
   signIn: {
+    title: 'Sign in', lead: 'Your visit, your turn and your messages are only for you.', toBook: 'Sign in to book this time. Your choices stay here.',
     intro: 'Book a visit, follow your turn, and see your choices if the doctor is late.',
     phone: 'Phone number', password: 'Password', name: 'Your name',
     passwordHint: 'At least 8 characters',
@@ -24,12 +34,10 @@ const en = {
   },
 
   home: {
-    headline: 'Know your turn. Keep your day.', title: 'Which doctor do you need?',
+    headline: 'See your doctor.\nKeep the rest\nof your day.', follow: 'Follow my turn',
+    lead: 'Book at City Care Clinic, follow your turn from your phone, and get real choices when the doctor is late.',
     yourVisits: 'Your visits', book: 'Book a visit', past: 'Past visits',
     away: 'Not available today',
-    helpTitle: 'Not sure, or no phone?',
-    help: 'The front desk can book and check in for you.',
-    emergency: 'Is this an emergency?', emergencyText: 'Tell any staff member now. Do not wait for your turn.',
     waiting_zero: 'Nobody waiting', waiting_one: '{{count}} person waiting', waiting_other: '{{count}} people waiting',
     settings: 'Language and accessibility',
   },
@@ -38,29 +46,96 @@ const en = {
     completed: 'Finished', cancelled: 'Cancelled', missed: 'Missed your call',
   },
 
+  departments: {
+    intro: 'Four teams in one building, so a test and a doctor visit can fit in the same morning.', all: 'See all doctors',
+    general: 'General medicine', generalD: 'Fever, blood pressure, diabetes and regular check-ups.',
+    bones: 'Bones and joints', bonesD: 'Back, knee and shoulder pain, sprains and fractures.',
+    eyes: 'Eye care', eyesD: 'Eye tests, glasses, and red or painful eyes.',
+    lab: 'Laboratory', labD: 'Blood and urine tests, planned around your doctor visit.', labRoom: 'Ground floor',
+    team_one: '{{count}} doctor, Room {{rooms}}', team_other: '{{count}} doctors, Rooms {{rooms}}',
+  },
+  how: {
+    title: 'How your visit works',
+    s1: 'Book a time', s1d: 'Pick a doctor and a time. Tell us if you must leave by a certain hour.',
+    s2: 'Check in at the door', s2d: 'Scan the code, or tell the front desk. You join the queue.',
+    s3: 'Follow your turn', s3d: 'See how many people are before you. Step out, and we call you back.',
+    s4: 'See your doctor', s4d: 'Your phone shows the room in Tamil and English when it is your turn.',
+  },
+  late: {
+    title: 'When the doctor runs late, you get choices',
+    intro: 'A delay can spoil a whole day. CareQueue checks the new time against your blood test, your bus and your work.',
+    p1: 'You keep your place until a new time is confirmed.', p2: 'A test goes first only when the doctor and the lab agree.',
+    p3: 'Urgent patients are decided by doctors, never by software.', how: 'See how it works', example: 'Example',
+    doctor: 'Dr. Arun Kumar', test: 'Blood test', o1: 'Keep my place', o2: 'Go to the blood test first', o3: 'See the doctor another day',
+  },
+  doctors: {
+    title: 'Find a doctor', intro: 'Choose a department, then pick a free time. Nothing is booked until you confirm.',
+    ours: 'Our doctors', oursD: 'See who is free before you leave home.',
+    department: 'Department', anyDepartment: 'Any department', all: 'All', doctor: 'Doctor', anyDoctor: 'Any doctor', find: 'Find a time',
+    rightNow: 'Right now', nextFree: 'Next free time', noneFree: 'None in the next days', next: 'Next free time: {{when}}.',
+    onTime: 'On time', late: '{{minutes}} min late', speaks: 'Speaks {{languages}}', speaksLabel: 'Speaks',
+    sees: 'Sees patients', seesDays: 'Mon to Sat', length: 'Each visit', minutes: 'About {{count}} minutes',
+    freeToday: 'Free today', freeOn: 'Free on {{day}}', allTimes: 'See all times and days',
+  },
+  language: { ta: 'Tamil', en: 'English', hi: 'Hindi', ur: 'Urdu', ml: 'Malayalam' },
+  board: {
+    title: 'In the clinic now', intro: 'Live from each doctor’s queue. Tokens only, no names.',
+    doctor: 'Doctor', room: 'Room', seeing: 'Now seeing', waiting: 'Waiting', status: 'Status', nobody: 'Nobody',
+  },
+  faq: {
+    checkIn: 'How do I check in?', checkInA: 'Scan the code at the door with your phone, or tell the front desk. You join the queue when you check in.',
+    elsewhere: 'Can I wait somewhere else?', elsewhereA: 'Yes. Tell us you are stepping out. We alert you when your turn is close.',
+    missed: 'What if I miss my call?', missedA: 'You can still be seen. Rejoin the queue and you go in after the next few people.',
+    late: 'What if the doctor is late?', lateA: 'We show the new time and what it changes for your day. You keep your place unless you ask for a change.',
+    noPhone: 'I don’t have a phone. Can I still use this?', noPhoneA: 'Yes. The front desk can book, check you in and call you when it is your turn.',
+  },
+  bring: {
+    title: 'What to bring', b1: 'Your token or phone number', b2: 'Old reports and test results', b3: 'A list of the medicines you take',
+    b4: 'Your glasses, for an eye visit', b5: 'Someone to help you, if you need it',
+  },
+  contact: {
+    title: 'Visit the clinic', picture: 'City Care Clinic: a white building with a glass front and a ramp to the door',
+    hours: 'Opening hours', hoursD: 'Monday to Saturday, 8 AM to 1 PM and 2 to 5 PM. Closed on Sunday.',
+    entry: 'Getting in', entryD: 'There is a ramp at the front door. The front desk can help you to your room.',
+    languages: 'Languages', languagesD: 'Tamil and English at the front desk.',
+    emergency: 'Emergency', emergencyD: 'Call 108, or tell any staff member straight away.',
+  },
+  guide: {
+    intro: 'What to do before, during and after your visit.', onPage: 'On this page', read: 'Read the patient guide',
+    before: 'Before you come', clinic: 'At the clinic', late: 'If the doctor is late', questions: 'Common questions',
+    book: 'Book a time', bookD: 'Choose a doctor and a free time. The front desk can do this for you too.',
+    day: 'Tell us about your day', dayD: 'If you have a test, a bus or someone waiting, add it. We use it only to plan your visit.',
+    papers: 'Bring your papers', papersD: 'Old reports, test results and a list of your medicines help the doctor.',
+    checkIn: 'Check in at the door', checkInD: 'Scan the code with your phone, or tell the front desk.',
+    turn: 'Watch your turn', turnD: 'Your phone shows how many people are before you.',
+    room: 'Go to the room we show', roomD: 'We show the room number in Tamil and English when it is your turn.',
+    lateD: 'We tell you the new time and what it changes for your day. You can keep your place, ask to do a test first, or ask for another time.',
+    example: 'See an example',
+  },
+
   time: {
     title: 'Choose a time', full: '{{time}} full', none: 'No free times on this day.',
     later: 'See more days', day: 'Day', morning: 'Morning', afternoon: 'Afternoon', yours: 'Your visit', pick: 'Choose a day and a time first.',
     note: 'This is your appointment time. The doctor may see you a little later. We show an estimate on the day.',
-    continue: 'Continue', with: '{{time}} with {{doctor}}',
+    with: '{{time}} with {{doctor}}',
   },
 
   plan: {
-    bar: 'Your time', heading: 'Book with {{doctor}}',
+    bar: 'Your time',
     title: 'Do you need to leave by a certain time?',
     intro: 'You can skip this. If the doctor is delayed, we use it to show what the delay changes for you.',
     leave_by: 'I need to leave by', transport_at: 'My bus, train or ride leaves at',
-    caregiver_until: 'The person with me can stay until', none: 'No fixed time',
+    caregiver_until: 'The person with me can stay until',
     other: 'Another appointment that day', otherHint: 'Only ones already booked, such as a test',
     otherName: 'What is it?', otherTime: 'Time', add: 'Add it', remove: 'Remove {{name}}',
     fromClinic: 'Added by the clinic',
     privacy: 'Only you and clinic staff helping with your visit can see this. You can change or remove it at any time.',
-    saveBook: 'Save and book', skipBook: 'Skip and book', save: 'Save',
+    saveBook: 'Save and book', save: 'Save',
   },
 
   day: {
-    title: 'Your day', fits: 'Everything fits', overlap: 'May overlap', clash: 'Does not fit',
-    doctor: '{{name}}', leave_by: 'Leave by {{time}}', transport_at: 'Ride at {{time}}',
+    title: 'Your day', span: '{{a}}, done by {{b}}', fits: 'Everything fits', overlap: 'May overlap', clash: 'Does not fit',
+    leave_by: 'Leave by {{time}}', transport_at: 'Ride at {{time}}',
     caregiver_until: 'Helper until {{time}}',
     change: 'Change my time details', add: 'Add my time details',
   },
@@ -90,9 +165,10 @@ const en = {
   },
 
   turn: {
-    bar: 'My visit', yourToken: 'Your token is {{token}}.', place: 'Your place in the queue', next: 'Next', soon: 'Your turn is close', question: 'Have a question?', questionText: 'Ask about your turn, delays or checking in.',
+    updatedAt: 'updated {{time}}', changed: 'Something changed?', changedText: 'See your choices, or ask the front desk for more time.',
+    bar: 'Your visit', yourToken: 'Your token is {{token}}.', place: 'Your place in the queue', next: 'Next', soon: 'Your turn is close', question: 'Have a question?', questionText: 'Ask about your turn, delays or checking in.',
     ahead_zero: 'You’re next', ahead_one: '{{count}} person before you', ahead_other: '{{count}} people before you',
-    likely: 'Likely {{range}}', updated: 'Updated {{time}}', you: 'You',
+    likely: 'Likely to be called {{range}}', updated: 'Updated {{time}}', you: 'You',
     inside: 'Token {{token}} is with the doctor',
     stepTitle: 'You can step out',
     step_one: 'Stay close by. We alert you when 1 person is before you.',
@@ -100,7 +176,6 @@ const en = {
     stepOut: 'I’m stepping out', steppedTitle: 'You told us you stepped out',
     imBack: 'I’m back in the waiting area',
     comeBack: 'Come back to the clinic now', comeBackText: 'Wait near Room {{room}}. We alert you here when it’s your turn.',
-    moreTime: 'Need more time?', moreTimeText: 'Tell the front desk. They can let the next person go first.',
     options: 'See my options', urgent: 'An urgent case is being seen first',
     urgentText: 'Your time range has been updated.',
     away: '{{doctor}} is not available right now', awayText: 'Your place is kept. The front desk can help you.',
@@ -114,7 +189,7 @@ const en = {
     title: 'You missed your call, but you can still be seen',
     text: 'Token {{token}} was called at {{time}}.',
     rejoinTitle: 'If you rejoin now', rejoinText: 'You go back into the queue after the next few people.',
-    rejoin: 'Rejoin the queue', another: 'Ask for another time',
+    rejoin: 'Rejoin the queue', 
   },
   done: {
     title: 'Your visit is finished', text: 'Thank you for waiting with us.', feedback: 'Tell us how this went',
@@ -122,8 +197,8 @@ const en = {
   },
 
   delay: {
-    chip: 'Delay, updated {{time}}', title: '{{doctor}} is running about {{minutes}} minutes late',
-    late: 'minutes late', message: 'Message from the clinic', changes: 'What it changes for you', was: 'It was {{range}}', now: 'Now likely {{range}}',
+    title: '{{doctor}} is running about {{minutes}} minutes late',
+    message: 'Message from the clinic', changes: 'What it changes for you', was: 'It was {{range}}', now: 'You’re now likely to be called {{range}}',
     safe: 'Your place is safe', safeText: 'You keep token {{token}}. Nothing changes unless you ask.',
     fits: 'Your visit still fits your day.', noLimits: 'Tell us when you need to leave, and we can check if the visit still fits.',
     keep: 'Keep my place', cleared: 'The delay is over', clearedText: 'Your time range has been updated.',
@@ -149,7 +224,6 @@ const en = {
   },
   move: {
     checking: 'Reception is checking {{when}}', still: 'You still have token {{token}}',
-    stillText: 'If the new time isn’t possible, nothing changes.',
     s1: 'Request sent', s2: 'Reception checks the time', s2d: 'We alert you when they answer.',
     s3: 'You get the answer here', s3d: 'Your place now is released only if the new time is confirmed.',
     cancel: 'Cancel request and keep my place',
@@ -166,7 +240,7 @@ const en = {
     chooseText: 'Nothing changes without your yes.', cancel: 'Cancel this request',
     still: 'Your visit and your token stay as they are for now.',
     offer: '{{name}} can go first', offerText: 'The doctor and the lab have agreed.',
-    newDay: 'Your new day', yes: 'Yes, go to the test first', no: 'No, keep my first plan',
+    yes: 'Yes, go to the test first', no: 'No, keep my first plan',
     refused: 'The test can’t go first', refusedText: 'The doctor wants to see you before the test. Your place is unchanged.',
     done: 'Reception has finished your request',
   },
@@ -200,7 +274,7 @@ const en = {
     test_first: 'They can ask the doctor and the lab if this can go first: {{name}}.', must_follow: '{{name}} has to come after you see the doctor.',
   },
   ask: {
-    title: 'Ask CareQueue', open: 'Ask', heading: 'What would you like to know?',
+    title: 'Ask CareQueue', heading: 'What would you like to know?',
     intro: 'Ask about checking in, your turn, delays or changing a time. I can’t change your visit.',
     label: 'Your question', hint: 'This is a demo. Leave out names, phone numbers and health details.', send: 'Send', log: 'Questions and answers',
     topics: 'Common questions', topic: {

@@ -17,6 +17,19 @@ export interface Doctor {
   room: string
   department: { id: number; name: string; name_ta: string }
   is_available: boolean
+  portrait: string
+}
+
+/** What the public pages know about a doctor. Tokens only, never a patient's name. */
+export interface DoctorInfo extends Doctor {
+  speaks: string[]
+  consult_minutes: number
+  waiting: number
+  seeing: number | null
+  delay_minutes: number | null
+  /** The first free times of the day that was asked for */
+  free: string[]
+  next_free: { date: string; slot: string } | null
 }
 
 export interface Estimate {

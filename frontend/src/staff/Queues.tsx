@@ -5,6 +5,7 @@ import { useAction, useLoad, useSession } from '../lib/session'
 import { clockRange, clockTime, dayName, today } from '../lib/time'
 import type { Overview, QueueRow, StaffHelp, StaffQueue } from '../lib/types'
 import { Button, Chip, Icon, LinkButton, Note, Radios } from '../ui'
+import { Portrait } from '../ui/Portrait'
 import { Columns, Page, Panel, Problem, Tiles } from './StaffApp'
 import { AiSource } from './AiSource'
 import { draftDelay, limitText, minutesSince } from './words'
@@ -19,7 +20,7 @@ function status(row: QueueRow) {
 }
 
 const lateChip = (q: { doctor: { is_available: boolean }; delay: { minutes: number } | null }) =>
-  !q.doctor.is_available ? <Chip tone="warn">Not available</Chip>
+  !q.doctor.is_available ? <Chip>Not available</Chip>
     : q.delay ? <Chip tone="warn">{q.delay.minutes} min late</Chip> : <Chip tone="good">On time</Chip>
 
 function facts(row: QueueRow) {
@@ -102,8 +103,8 @@ export function Queues({ overview }: { overview: Overview }) {
         ['Doctors with a delay', String(late.length), late.map((d) => `${d.name}, ${d.delay!.minutes} min`).join('. ') || 'No delay announced'],
         ['Requests to answer', String(requests), overview.oldest_request ? `Oldest: ${minutesSince(overview.oldest_request, now)} min` : 'Nothing is waiting'],
       ]} />
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(340px,100%),1fr))] gap-5">
-        {doctors.map((d) => <QueueColumn key={d.id} doctorId={d.id} />)}
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(320px,100%),1fr))] gap-5">
+        {doctors.map((d) => <QueueColumn key={d.id} doctorId={d.id} name={d.name} />)}
       </div>
     </Page>
   )
@@ -144,10 +145,11 @@ function QueueSteps({ queue, current, next, act, busy }: { queue: StaffQueue; cu
 const nowText = (row: QueueRow) => row.state === 'called' ? `Called at ${clockTime(row.called_at!)}` : 'With the doctor'
 
 /** A doctor's queue on the board. The buttons line up along the bottom of every column. */
-function QueueColumn({ doctorId }: { doctorId: number }) {
+function QueueColumn({ doctorId, name }: { doctorId: number; name: string }) {
   const { user } = useSession()
   const { queue, act, busy, error, current, waiting } = useQueue(doctorId)
-  if (!queue) return null
+  // Each column keeps its place while it loads, so nothing moves under the pointer.
+  if (!queue) return <div className="min-h-96 rounded-card bg-white p-5 shadow-card"><h2>{name}</h2><p className="pt-2 text-sm text-muted">Loading the queue…</p></div>
   const works = user?.role === 'reception'
   const line = 'flex items-center gap-4 border-t border-line px-5 py-3.5'
   const row = (r: QueueRow, sub: string, chip: ReactNode) => (
@@ -159,13 +161,12 @@ function QueueColumn({ doctorId }: { doctorId: number }) {
   )
   const missed = queue.rows.filter((r) => r.state === 'missed').length
   return (
-    <section aria-label={queue.doctor.name} className="flex flex-col rounded-card bg-white shadow-card">
-      <div className="flex flex-col gap-1 p-5 pb-4">
-        <div className="flex items-center justify-between gap-3">
-          <h2><Link to={`/staff?doctor=${doctorId}`} className="inline-flex min-h-11 items-center gap-1 underline-offset-4 hover:underline">{queue.doctor.name}<Icon name="next" size={18} /></Link></h2>
-          {lateChip(queue)}
-        </div>
-        <p className="text-sm text-muted">{queue.doctor.department.name}, Room {queue.doctor.room}</p>
+    <section aria-label={queue.doctor.name} className="flex flex-col overflow-hidden rounded-card bg-white shadow-card">
+      <div className="relative flex min-h-[120px] flex-col overflow-hidden bg-brand-tint py-2.5 pr-4 pl-26">
+        <Portrait who={queue.doctor.portrait} className="absolute bottom-[min(0px,calc(100%-158px))] -left-3 w-[120px]" />
+        <h2><Link to={`/staff?doctor=${doctorId}`} className="inline-flex min-h-11 items-center gap-1 underline-offset-4 hover:underline">{queue.doctor.name}<Icon name="next" size={18} /></Link></h2>
+        <p className="-mt-1.5 pb-2 text-sm text-muted">{queue.doctor.department.name}, Room {queue.doctor.room}</p>
+        {lateChip(queue)}
       </div>
       <ol>
         {current && row(current, nowText(current), <Chip tone="brand">{current.state === 'called' ? 'Called' : 'In room'}</Chip>)}

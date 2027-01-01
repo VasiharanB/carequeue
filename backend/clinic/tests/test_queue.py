@@ -9,6 +9,21 @@ from .base import Story
 class Queue(Story, TestCase):
     answers = {"knew_wait": "yes", "in_time": "yes"}
 
+    def test_a_longer_queue_does_not_ask_the_database_more(self):
+        """The free host is slow, so the work per patient must stay out of the database."""
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        def cost(doctor):
+            with CaptureQueriesContext(connection) as asked:
+                rows = self.desk.get(f"/api/staff/doctors/{doctor.id}/queue").data["rows"]
+            return len(rows), len(asked)
+
+        (long, many), (short, few) = cost(self.doctor), cost(self.other)
+        self.assertGreater(long, short + 3)
+        self.assertLessEqual(many, few + 1)
+        self.assertLess(many, 20)
+
     def test_check_in_needs_the_desk_code(self):
         self.assertEqual(self.my("/check-in", {"code": "WRONG"}).data["code"], "wrong_code")
         self.assertEqual(self.check_in().data["state"], "waiting")

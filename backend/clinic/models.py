@@ -65,6 +65,9 @@ class Doctor(models.Model):
     name = models.CharField(max_length=80)
     name_ta = models.CharField(max_length=80, blank=True)
     room = models.CharField(max_length=20)
+    # Which drawn portrait the website shows, and the languages they speak: ["ta", "en"]
+    portrait = models.CharField(max_length=20, blank=True)
+    speaks = models.JSONField(default=list, blank=True)
     # [["09:00", "13:00"], ["14:00", "17:00"]]
     sessions = models.JSONField(default=list)
     slot_minutes = models.PositiveSmallIntegerField(default=10)

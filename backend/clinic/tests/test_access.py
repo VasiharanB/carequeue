@@ -39,10 +39,30 @@ class Access(Story, TestCase):
         self.check_in()
         self.assertEqual(self.patient.get("/api/doctors").data[0]["waiting"], 5)
         seen = self.desk.get("/api/staff/overview").data
-        self.assertEqual((seen["longest_wait"]["token"], seen["longest_wait"]["doctor"]), (12, "Doctor A"))
+        self.assertEqual((seen["longest_wait"]["token"], seen["longest_wait"]["doctor"]), (12, "Dr. Arun Kumar"))
         self.assertIsNone(seen["oldest_request"])
         self.assertEqual(self.my("/help", {"topic": "general"}).status_code, 200)
         self.assertEqual(self.desk.get("/api/staff/overview").data["oldest_request"], seen["now"])
+
+    def test_the_public_pages_show_numbers_but_no_people(self):
+        stranger = APIClient()
+        doctors = stranger.get("/api/doctors").data
+        self.assertEqual([d["seeing"] for d in doctors], [11, 2, 1, None])
+        self.assertEqual([d["delay_minutes"] for d in doctors], [None, None, 15, None])
+        self.assertEqual(doctors[0]["free"][0], doctors[0]["next_free"]["slot"])
+        text = json.dumps(doctors, default=str)
+        for name in ("Kavya", "Meena", "Joseph K", "Ameena", "Ravi", "Sample"):
+            self.assertNotIn(name, text)
+        slots = stranger.get(f"/api/doctors/{self.doctor.id}/slots?date={self.start.date()}")
+        self.assertEqual(set(slots.data[0]), {"slot", "free"})
+        self.assertEqual(stranger.get("/api/doctors?date=soon").status_code, 400)
+        self.assertEqual(stranger.get("/api/my/visits").status_code, 401)
+
+    def test_a_doctor_who_is_away_is_free_another_day(self):
+        self.staff(f"doctors/{self.doctor.id}/availability", {"available": False}, self.doc)
+        seen = APIClient().get("/api/doctors").data[0]
+        self.assertEqual((seen["free"], seen["is_available"]), ([], False))
+        self.assertGreater(seen["next_free"]["date"], self.start.date())
 
     def test_reception_cannot_open_admin_pages(self):
         for path in ("audit", "settings", "accounts"):
