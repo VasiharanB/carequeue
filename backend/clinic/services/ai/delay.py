@@ -45,6 +45,7 @@ TASK = provider.Task(
     "Return only the requested fields.",
     Wording,
     1024,
+    typed=False,
 )
 
 

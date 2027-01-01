@@ -26,7 +26,7 @@ The key goes only to the Django server. It never reaches the browser or the Andr
 | `AI_ENABLED` | `true` | `false` turns AI off and keeps the key |
 | `GEMINI_API_KEY` | empty | Your key |
 | `GEMINI_MODEL` | `gemini-3.1-flash-lite` | Google lists its shutdown as 7 May 2027 and suggests `gemini-3.5-flash-lite` after it |
-| `AI_TIMEOUT_MS` | `6500` | The longest anyone waits. There are no retries |
+| `AI_TIMEOUT_MS` | `12000` | The longest anyone waits. There are no retries |
 | `AI_REQUESTS_PER_MINUTE` | `8` | Per signed-in person. Admin analysis gets half |
 | `AI_REQUESTS_PER_PERSON_A_DAY` | `40` | Per signed-in person |
 | `AI_REQUESTS_PER_DAY` | `200` | For the whole site. After that the app uses its own wording until midnight |
@@ -55,6 +55,7 @@ it prints one of these reasons:
 | `model_unavailable` | Try `GEMINI_MODEL=gemini-3.5-flash-lite` |
 | `quota` | Wait, or look at your limits in AI Studio |
 | `timeout` | Check the internet, or raise `AI_TIMEOUT_MS` |
+| `provider_error` | Google refused or was down. The server log's `cause=` shows its error code |
 | `invalid_reply` | Gemini answered but broke a rule. Try once more |
 
 ## Turn it off or go back

@@ -23,9 +23,10 @@ pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="ai")
 class Unavailable(Exception):
     """No usable reply. `reason` is a short code the apps turn into words."""
 
-    def __init__(self, reason):
+    def __init__(self, reason, cause=""):
         super().__init__(reason)
         self.reason = reason
+        self.cause = cause  # Google's own error code, for the server log only
 
 
 @dataclass(frozen=True)
@@ -34,6 +35,7 @@ class Task:
     instruction: str
     schema: type[BaseModel]
     max_tokens: int
+    typed: bool = True  # False when nothing in the request was typed by a person
 
 
 @lru_cache(maxsize=2)
@@ -46,7 +48,11 @@ def client(key, base_url, timeout):
         vertexai=False,
         api_key=key,
         http_options=types.HttpOptions(
-            base_url=base_url or None, timeout=timeout, retry_options=types.HttpRetryOptions(attempts=1)
+            base_url=base_url or None,
+            timeout=timeout,
+            retry_options=types.HttpRetryOptions(attempts=1),
+            # The library passes our limit on to Google, which refuses one under 10 seconds.
+            headers={"X-Server-Timeout": str(max(10, -(-timeout // 1000)))},
         ),
     )
 
@@ -77,7 +83,9 @@ class Gemini:
             codes = {429: "quota", 408: "timeout", 504: "timeout", 401: "not_configured", 403: "not_configured",
                      404: "model_unavailable"}
             wrong_key = error.code == 400 and "api key" in (error.message or "").lower()
-            raise Unavailable("not_configured" if wrong_key else codes.get(error.code, "provider_error")) from None
+            raise Unavailable("not_configured" if wrong_key else codes.get(error.code, "provider_error"),
+                              f"{error.code} {error.status}"
+                              + ("" if task.typed else f" {' '.join((error.message or '').split())[:200]}")) from None
         if not reply.candidates:
             raise Unavailable("blocked")
         finish = reply.candidates[0].finish_reason
@@ -92,6 +100,8 @@ def configured():
         return "ai_disabled"
     if not (settings.GEMINI_MODEL and (settings.GEMINI_API_KEY or settings.GEMINI_BASE_URL)):
         return "not_configured"
+    if not (settings.GEMINI_BASE_URL or settings.GEMINI_API_KEY.isascii()):
+        return "not_configured"  # Such as a shortened key, copied with its dots
     return None
 
 
@@ -116,7 +126,7 @@ def ask(task, payload):
     if reason:
         raise Unavailable(reason)
     began = time.monotonic()
-    status = "ok"
+    status, cause = "ok", ""
     try:
         spend()
         provider = make()
@@ -126,7 +136,7 @@ def ask(task, payload):
             raise Unavailable("invalid_reply")
         return task.schema.model_validate_json(text)
     except Unavailable as error:
-        status = error.reason
+        status, cause = error.reason, error.cause
         raise
     except Late:
         status = "timeout"
@@ -136,10 +146,12 @@ def ask(task, payload):
         raise Unavailable(status) from None
     except Exception as error:  # Any other library failure must not reach the page.
         status = "timeout" if "timeout" in type(error).__name__.lower() else "provider_error"
+        cause = type(error).__name__
         raise Unavailable(status) from None
     finally:
         # Never the question, the payload or the reply.
-        log.info("task=%s status=%s ms=%d", task.name, status, (time.monotonic() - began) * 1000)
+        log.info("task=%s status=%s ms=%d%s", task.name, status, (time.monotonic() - began) * 1000,
+                 f" cause={cause}" if cause else "")
 
 
 def refused(task):

@@ -3,6 +3,8 @@
 import json
 import time
 from datetime import timedelta
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from threading import Thread
 from unittest import mock
 
 from django.test import TestCase, override_settings
@@ -89,7 +91,7 @@ class Off(AI, TestCase):
         fake = self.fake(pick_all)
         for change, reason in (
             ({"AI_ENABLED": False}, "ai_disabled"), ({"DEMO_MODE": False}, "ai_disabled"),
-            ({"GEMINI_API_KEY": ""}, "not_configured"), ({"GEMINI_MODEL": ""}, "not_configured"),
+            ({"GEMINI_API_KEY": ""}, "not_configured"), ({"GEMINI_API_KEY": "AIza…wxyz"}, "not_configured"), ({"GEMINI_MODEL": ""}, "not_configured"),
         ):
             with self.subTest(change), override_settings(AI_REQUESTS_PER_MINUTE=1000, **change):
                 for reply in (self.explain(), self.draft(), self.ask("How do I check in?")):
@@ -126,6 +128,41 @@ class Off(AI, TestCase):
         began = time.monotonic()
         self.assertEqual(self.draft().data["reason_code"], "timeout")
         self.assertLess(time.monotonic() - began, 0.3)
+
+    def test_google_gets_a_limit_it_accepts_and_the_log_says_why(self):
+        """A local server plays Google's refusal, so this sees the request as it really leaves."""
+        seen = {}
+
+        class Refuse(BaseHTTPRequestHandler):
+            def do_POST(self):
+                seen["limit"] = int(self.headers["X-Server-Timeout"])
+                self.rfile.read(int(self.headers["Content-Length"]))
+                body = b'{"error": {"code": 400, "message": "a clear cause", "status": "INVALID_ARGUMENT"}}'
+                self.send_response(400)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *args):
+                pass
+
+        server = HTTPServer(("127.0.0.1", 0), Refuse)
+        self.addCleanup(server.server_close)
+        for limit in (6500, 15000):
+            Thread(target=server.handle_request, daemon=True).start()
+            url = f"http://127.0.0.1:{server.server_port}"
+            with override_settings(GEMINI_BASE_URL=url, AI_TIMEOUT_MS=limit), self.assertLogs("clinic.ai") as logs:
+                self.assertEqual(self.draft().data["reason_code"], "provider_error")
+            self.assertEqual(seen["limit"], max(10, limit // 1000))
+            self.assertIn("cause=400 INVALID_ARGUMENT", logs.output[0])
+            self.assertIn("a clear cause", logs.output[0])
+        # A question is typed by a person, so Google's words about it stay out of the log.
+        Thread(target=server.handle_request, daemon=True).start()
+        with override_settings(GEMINI_BASE_URL=url), self.assertLogs("clinic.ai") as logs:
+            self.ask("How do I check in?")
+        self.assertIn("cause=400 INVALID_ARGUMENT", logs.output[0])
+        self.assertNotIn("clear cause", logs.output[0])
 
 
 class Access(AI, TestCase):

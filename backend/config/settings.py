@@ -35,9 +35,10 @@ PATIENT_PASSWORD = os.environ.get("PATIENT_PASSWORD", "").strip()
 
 # Optional help from Gemini. The live clinic uses it as soon as there is a key. Elsewhere it needs AI_ENABLED.
 AI_ENABLED = flag("AI_ENABLED", "true" if LIVE_CLINIC else "false")
-GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
+# A pasted key can bring quotes, line breaks or invisible characters with it.
+GEMINI_API_KEY = "".join(c for c in os.environ.get("GEMINI_API_KEY", "") if c.isprintable() and not c.isspace()).strip("\"'")
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.1-flash-lite").strip()
-AI_TIMEOUT_MS = int(os.environ.get("AI_TIMEOUT_MS") or 6500)
+AI_TIMEOUT_MS = int(os.environ.get("AI_TIMEOUT_MS") or 12000)
 AI_REQUESTS_PER_MINUTE = int(os.environ.get("AI_REQUESTS_PER_MINUTE") or 8)
 # Anyone can make an account on the live link, so one person and the whole site have daily limits.
 AI_REQUESTS_PER_PERSON_A_DAY = int(os.environ.get("AI_REQUESTS_PER_PERSON_A_DAY") or 40)
