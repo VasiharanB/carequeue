@@ -62,7 +62,7 @@ const actions: Record<string, string> = {
   stepped_out: 'stepped out', in_waiting_area: 'back in the waiting area', delay_announced: 'Delay notice approved',
   delay_cleared: 'Delay cleared', doctor_available: 'Doctor available', doctor_unavailable: 'Doctor not available',
   move_requested: 'asked for a new time', move_offered: 'offered a new time', move_confirmed: 'new time confirmed',
-  move_declined: 'new time declined', move_withdrawn: 'request withdrawn', help_requested: 'asked reception to help',
+  move_declined: 'new time declined', move_withdrawn: 'request withdrawn', patient_late: 'said they are running late', help_requested: 'asked reception to help',
   help_done: 'help finished', help_cancelled: 'help request cancelled', test_first_asked: 'doctor asked about test order',
   test_first_agreed: 'doctor agreed to test first', test_first_refused: 'doctor kept the usual order',
   test_first_accepted: 'patient accepted test first', settings_changed: 'Clinic rules changed', account_changed: 'Staff account changed',

@@ -32,6 +32,9 @@ class User(AbstractUser):
     role = models.CharField(max_length=12, choices=Role.choices, default=Role.PATIENT)
     display_name = models.CharField(max_length=80)
     language = models.CharField(max_length=2, choices=[("en", "English"), ("ta", "Tamil")], default="en")
+    # Google's own number for a patient who signs in that way. Their address is not kept.
+    google_id = models.CharField(max_length=64, null=True, blank=True, unique=True)
+    alerts_seen = models.BigIntegerField(default=0)  # The newest alert this person has looked at
 
 
 class AccessToken(models.Model):

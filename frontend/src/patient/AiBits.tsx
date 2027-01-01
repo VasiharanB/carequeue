@@ -20,7 +20,7 @@ export function Source({ reply }: { reply: AiReply<unknown> }) {
       {why && <p className="text-muted">{t(`ai.reason.${reply.reason_code}` as 'ai.reason.error', { defaultValue: t('ai.reason.error') })}</p>}
       {ai && reply.sent !== null && (
         <details>
-          <summary className="flex min-h-11 cursor-pointer items-center font-semibold underline underline-offset-4">{t('ai.seen')}</summary>
+          <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-brand hover:text-brand-dark">{t('ai.seen')}</summary>
           <p className="pb-2 text-muted">{t('ai.seenText')}</p>
           <pre lang="en" tabIndex={0} className="max-h-60 overflow-auto rounded-xl bg-neutral-soft p-3 text-[0.8125rem] whitespace-pre-wrap">{JSON.stringify(reply.sent, null, 1)}</pre>
         </details>

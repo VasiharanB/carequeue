@@ -26,6 +26,10 @@ It runs on the real date and time, and visits are kept.
 - **Assumed patients** fill the next two weeks. They check in by themselves. Until a staff member uses
   a doctor's queue that day, they are also seen one after another, so the board shows a clinic at work.
 - **A person with an account** is only ever called by staff.
+- **Google sign-in** is an extra choice for patients and staff. Only addresses in a private list open a staff
+  account. It shows once the settings in [docs/DEPLOY.md](docs/DEPLOY.md) are in place.
+- **Alerts go both ways.** Delays, calls and answers reach the patient. Bookings, cancellations, arrivals,
+  "running late" and requests reach the doctor and the front desk.
 - **Phone numbers and patient names** reach signed-in staff only. The numbers and passwords are private
   settings, never in this repository.
 
@@ -44,6 +48,8 @@ Open <http://localhost:8000>. The first start takes a few minutes. Press Ctrl+C 
 | Page | Who it is for |
 | --- | --- |
 | `/` | The clinic's website: doctors, free times, the live board, booking and your visit |
+| `/privacy` | What is kept, where, and what goes to Gemini |
+| `/signin` | The one sign-in page, with a choice between patient and staff. Patients use their phone number |
 | `/staff` | Staff. Usernames: `reception`, `admin`, `vasiharan`, `shameem`, `sivaram` |
 
 ## Try the whole flow
@@ -165,11 +171,14 @@ patients, larger text, and messages read aloud where the phone has a voice.
 
 **Not done yet:**
 
-- Alerts reach the phone only while the app is open. There is no SMS or push.
+- Alerts arrive while CareQueue is open, or still running behind other apps. After that they wait in the
+  Alerts list. There is no SMS, and no push to a closed app.
 - The Tamil wording has not been checked by a Tamil speaker.
 - The staff app is in English only.
-- Of the six AI helpers, only the delay draft has been used with real Gemini, on the live link. The others
-  were tested with a fake provider and with the practice stand-in.
+- Of the six AI helpers, the delay draft is confirmed with real Gemini in the live site's log. The
+  developer has since tried several helpers on the live link by hand and found them working, without a record
+  of each one. The automated tests use a fake provider and the practice stand-in, never real Gemini.
+- Google sign-in was tested against a stand-in for Google, not yet with a real Google client.
 - The Android app installs and starts on a simulated Android 14 phone. Its pages, Back button, voice and
   read-aloud have not been checked on a phone.
 - Voice input in the browser has not been tried on real phones.
@@ -188,8 +197,26 @@ private setting.
 
 A hospital website: deep teal, white cards, drawn doctors, and amber only for a delay or an
 overlap. Red is kept for emergencies and clinical priority. The type is Figtree, with Noto Sans
-Tamil for Tamil. It was planned in Figma first: a site map, wireframes, a design system, then the
-pages.
+Tamil for Tamil.
+
+### Designed in Figma first
+
+The work went from a site map to grey wireframes, then a design system, then finished pages and a clickable
+phone flow. The names in these design pictures are made up.
+
+Wireframes settle what comes first on each page, with no colour or pictures to lean on:
+
+![Website wireframes: home, doctors, a visit and the staff board](docs/images/figma-wireframes-web.png)
+
+![Phone wireframes: home, doctors, a doctor, a visit and a delay](docs/images/figma-wireframes-phone.png)
+
+The same pages with the design system:
+
+![Website designs in Figma](docs/images/figma-screens-web.png)
+
+![Phone designs in Figma](docs/images/figma-screens-phone.png)
+
+### The working app
 
 ![The home page](docs/images/home.png)
 
@@ -202,6 +229,10 @@ pages.
   Only the part that overlaps turns amber, and a sentence says the same thing.
 - **Choices look equal:** every option has the same outlined button, so none looks advised.
 - **Staff** get one board with every doctor's queue, and the next step at the bottom of each.
+
+On a phone: sign-in for everyone, a booked visit, a delay arriving as an alert, and a doctor's own queue.
+
+![Four phone screens](docs/images/phone.png)
 
 ![My visit](docs/images/my-visit.png)
 

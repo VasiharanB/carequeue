@@ -7,7 +7,9 @@ interface Session {
   area: Area
   user: User | null
   setUser: (user: User) => void
-  signIn: (path: 'auth/login' | 'auth/register', body: unknown) => Promise<void>
+  signIn: (path: 'auth/login' | 'auth/register', body: unknown) => Promise<User>
+  /** Keeps a sign-in the server just gave. A staff account always goes to the staff side. */
+  enter: (reply: { token: string; user: User }) => User
   signOut: () => void
   /** Goes up each time the server says something changed. */
   version: number
@@ -86,11 +88,15 @@ export function SessionProvider({ area, children }: { area: Area; children: Reac
     }
   }, [userId, area])
 
-  const signIn: Session['signIn'] = async (path, body) => {
-    const reply = await api<{ token: string; user: User }>('POST', path, body)
-    setToken(area, reply.token)
-    setUser(reply.user)
+  const enter: Session['enter'] = ({ token, user: person }) => {
+    if (area === 'patient' && person.role !== 'patient') setToken('staff', token)
+    else {
+      setToken(area, token)
+      setUser(person)
+    }
+    return person
   }
+  const signIn: Session['signIn'] = async (path, body) => enter(await api<{ token: string; user: User }>('POST', path, body))
   const signOut = () => {
     api('POST', 'auth/logout').catch(() => {})
     setToken(area, null)
@@ -99,7 +105,7 @@ export function SessionProvider({ area, children }: { area: Area; children: Reac
 
   if (!ready) return null
   return (
-    <Context.Provider value={{ area, user, setUser, signIn, signOut, version, online, api }}>
+    <Context.Provider value={{ area, user, setUser, signIn, enter, signOut, version, online, api }}>
       {children}
     </Context.Provider>
   )

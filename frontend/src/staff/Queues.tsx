@@ -167,8 +167,8 @@ function QueueColumn({ doctorId, name }: { doctorId: number; name: string }) {
     <section aria-label={queue.doctor.name} className="flex flex-col overflow-hidden rounded-card bg-white shadow-card">
       <div className="relative flex min-h-[120px] flex-col overflow-hidden bg-brand-tint py-2.5 pr-4 pl-26">
         <Portrait who={queue.doctor.portrait} className="absolute bottom-[min(0px,calc(100%-158px))] -left-3 w-[120px]" />
-        <h2><Link to={`/staff?doctor=${doctorId}`} className="inline-flex min-h-11 items-center gap-1 underline-offset-4 hover:underline">{queue.doctor.name}<Icon name="next" size={18} /></Link></h2>
-        <p className="-mt-1.5 pb-2 text-sm text-muted">{queue.doctor.department.name}, Room {queue.doctor.room}</p>
+        <h2 className="!leading-tight"><Link to={`/staff?doctor=${doctorId}`} className="inline-flex min-h-11 items-center gap-1 hover:text-brand">{queue.doctor.name}<Icon name="next" size={18} /></Link></h2>
+        <p className="pb-2 text-sm text-muted">{queue.doctor.department.name}, Room {queue.doctor.room}</p>
         {lateChip(queue)}
       </div>
       <ol>
@@ -232,7 +232,7 @@ function DoctorQueue({ doctorId, when }: { doctorId: number; when: string }) {
                 <span>{current?.state === 'in_room' && current.started_at ? `Started ${clockTime(current.started_at)}`
                   : current?.called_at ? `Called at ${clockTime(current.called_at)}` : next && facts(next)}</span>
               </div>
-              {works && <div className="flex flex-wrap gap-3"><QueueSteps queue={queue} current={current} next={next} act={act} busy={busy} /></div>}
+              {works && <div className="flex flex-wrap gap-3 max-sm:w-full"><QueueSteps queue={queue} current={current} next={next} act={act} busy={busy} /></div>}
             </section>
 
             <Panel title={<span className="flex flex-wrap items-center justify-between gap-2">{doctorRole ? 'Next in your queue' : `Waiting for ${queue.doctor.name}`}
@@ -246,7 +246,7 @@ function DoctorQueue({ doctorId, when }: { doctorId: number; when: string }) {
                       <strong>{row.name}</strong>{row.phone && <> <Phone number={row.phone} /></>}
                       <p className="text-sm text-muted">{facts(row)}{row.estimate && `. Likely ${clockRange(row.estimate.start_low, row.estimate.start_high)}`}</p>
                     </div>
-                    <span className="flex self-center">{status(row)}</span>
+                    <span className="flex self-center max-sm:mr-auto max-sm:pl-14">{status(row)}</span>
                     {reception && !row.priority && <Button size="desk" look="quiet" className="!px-2" aria-label={`Change place for token ${row.token}`}
                       aria-expanded={open === `place${row.id}`} onClick={() => setOpen(`place${row.id}`)}>Change place</Button>}
                     {queue.can_set_priority && <Button size="desk" look="quiet" className="!px-2" aria-label={`Set priority for token ${row.token}`}

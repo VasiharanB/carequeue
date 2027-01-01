@@ -2,6 +2,7 @@ import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router'
 import i18n, { setLanguage } from '../lib/i18n'
+import { useAlerts } from '../lib/alerts'
 import { useSession } from '../lib/session'
 import { Icon, LinkButton, Logo, Note, type IconName } from '../ui'
 import { Portrait } from '../ui/Portrait'
@@ -55,6 +56,23 @@ const Brand = ({ light }: { light?: boolean }) => {
   )
 }
 
+/** Signed out: a clear way in. Signed in: what is new. */
+function Account() {
+  const { t } = useTranslation()
+  const { user } = useSession()
+  const { unread } = useAlerts()
+  const { pathname, search } = useLocation()
+  if (!user)
+    return pathname === '/signin' ? null
+      : <LinkButton look="secondary" size="desk" className="flex-none whitespace-nowrap !px-3 sm:!px-4 max-sm:text-[0.9375rem]" to="/signin" state={{ to: pathname + search }}>{t('signIn.submit')}</LinkButton>
+  return (
+    <Link to="/alerts" aria-label={unread ? t('alerts.new', { count: unread }) : t('alerts.title')} className="relative flex size-12 flex-none items-center justify-center rounded-control hover:bg-neutral-soft">
+      <Icon name="bell" size={25} />
+      {unread > 0 && <span aria-hidden="true" className="absolute top-1 right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1 text-xs font-bold text-white">{unread > 9 ? '9+' : unread}</span>}
+    </Link>
+  )
+}
+
 function Header() {
   const { t } = useTranslation()
   const { main, mine, from } = useLinks()
@@ -72,9 +90,9 @@ function Header() {
           <span className="hidden items-center gap-2 lg:flex"><Icon name="siren" size={17} />{t('site.emergency')}</span>
           {mine.map(([to, name, here, icon]) => (
             <Link key={to} to={to} state={icon === 'ask' ? from : undefined} aria-current={here ? 'page' : undefined}
-              className={`hidden min-h-11 items-center gap-2 underline-offset-4 hover:underline lg:flex ${here ? 'font-semibold text-white' : ''}`}><Icon name={icon} size={17} />{name}</Link>
+              className={`hidden min-h-11 items-center gap-2 hover:text-white lg:flex ${here ? 'font-semibold text-white' : ''}`}><Icon name={icon} size={17} />{name}</Link>
           ))}
-          <LanguageSwitch className="hidden underline-offset-4 hover:underline lg:flex" />
+          <LanguageSwitch className="flex font-semibold hover:text-white max-lg:ml-auto" />
         </div>
       </div>
       <div className="border-b border-line bg-white">
@@ -86,8 +104,8 @@ function Header() {
                 className={`flex min-h-12 items-center border-y-[3px] border-transparent ${here ? 'border-b-brand font-semibold text-brand' : 'font-medium hover:text-brand'}`}>{name}</Link>
             ))}
           </nav>
+          <Account />
           <div className="hidden lg:block"><LinkButton size="desk" to="/doctors">{t('nav.book')}</LinkButton></div>
-          <LanguageSwitch className="flex rounded-control px-2 font-semibold max-[374px]:hidden lg:hidden" />
           <button type="button" aria-expanded={open} aria-controls="menu" aria-label={t(open ? 'nav.close' : 'nav.menu')}
             onClick={() => setOpenOn(open ? null : key)} className="-mr-2 flex size-12 flex-none items-center justify-center rounded-control lg:hidden"><Icon name={open ? 'close' : 'menu'} size={26} /></button>
         </div>
@@ -99,7 +117,6 @@ function Header() {
               <Link key={to} to={to} state={to.endsWith('/ask') ? from : undefined} onClick={() => setOpenOn(null)} aria-current={here ? 'page' : undefined}
                 className={`flex min-h-12 items-center border-b border-line font-semibold ${here ? 'text-brand' : ''}`}>{name}</Link>
             ))}
-            <LanguageSwitch className="hidden font-semibold max-[374px]:flex" />
             <p className="flex items-center gap-2 py-4 font-semibold"><Icon name="siren" size={20} />{t('site.emergency')}</p>
             <LinkButton to="/doctors">{t('home.book')}</LinkButton>
           </div>
@@ -123,7 +140,7 @@ function Footer() {
           <div key={name}>
             <h2 className="pb-2 !text-base text-white">{name}</h2>
             <ul>{links.map(([to, text]) => (
-              <li key={text}><Link to={to} className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">{text}</Link></li>))}</ul>
+              <li key={text}><Link to={to} className="inline-flex min-h-11 items-center hover:text-white">{text}</Link></li>))}</ul>
           </div>
         ))}
         <div>
@@ -132,7 +149,7 @@ function Footer() {
         </div>
       </div>
       <div className={`mt-11 flex flex-col gap-3 border-t border-[#24525b] pt-6 pb-9 text-sm sm:flex-row sm:justify-between ${wrap}`}>
-        <span>{t('site.madeUp')}</span><span>{t('site.estimates')}</span>
+        <span>{t('site.madeUp')}</span><span>{t('site.estimates')} <Link to="/privacy" className="ml-3 inline-flex min-h-11 items-center font-semibold text-white sm:min-h-0">{t('privacy.title')}</Link></span>
       </div>
     </footer>
   )
@@ -149,7 +166,7 @@ export const Crumbs = ({ path, dark }: { path: Crumb[]; dark?: boolean }) => {
     <nav aria-label={t('site.trail')} className={`flex flex-wrap items-center gap-x-2.5 text-sm ${dark ? 'text-[#a9c8cd]' : 'text-muted'}`}>
       {path.map(([name, to], i) => (
         <Fragment key={name}>{i > 0 && <span aria-hidden="true">/</span>}
-          {to ? <Link to={to} className={`inline-flex min-h-11 items-center font-semibold underline-offset-4 hover:underline ${dark ? 'text-white' : 'text-brand'}`}>{name}</Link>
+          {to ? <Link to={to} className={`inline-flex min-h-11 items-center font-semibold ${dark ? 'text-white hover:text-brand-tint' : 'text-brand hover:text-brand-dark'}`}>{name}</Link>
             : <span aria-current="page">{name}</span>}</Fragment>
       ))}
     </nav>

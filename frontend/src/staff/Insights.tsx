@@ -143,7 +143,7 @@ export function FeedbackThemes({ demo }: { demo: boolean }) {
             : !needsReview && <AiSource reply={reply} fallback="Themes are not available. The counts above are still right, and you can sort comments by hand below." />}
           {data.comments.length > 0 && (
             <details open={needsReview || !data.themes || undefined}>
-              <summary className="flex min-h-11 cursor-pointer items-center font-semibold underline underline-offset-4">Read and correct the comments</summary>
+              <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-brand hover:text-brand-dark">Read and correct the comments</summary>
               <ul className="flex flex-col divide-y divide-line">
                 {data.comments.map((c, n) => (
                   <li key={c.ref} className="flex flex-wrap items-center gap-3 py-3">

@@ -6,6 +6,7 @@ import './lib/prefs'
 import { lazy, StrictMode, Suspense, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Route, Routes, useNavigate } from 'react-router'
+import { getToken } from './lib/api'
 import { inApp, startApp } from './lib/native'
 import { Waking } from './ui/Waking'
 
@@ -15,7 +16,13 @@ const Demo = lazy(() => import('./Demo'))
 
 function InApp() {
   const go = useNavigate()
-  useEffect(() => { void startApp(go) }, [go])
+  useEffect(() => {
+    void startApp(go)
+    // The app opens where the person left off: their own side, or the sign-in page.
+    if (location.pathname !== '/') return
+    if (getToken('staff')) go('/staff', { replace: true })
+    else if (!getToken('patient')) go('/signin', { replace: true })
+  }, [go])
   return <Waking />
 }
 

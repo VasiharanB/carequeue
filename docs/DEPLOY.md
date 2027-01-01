@@ -34,6 +34,20 @@ Type these on Render only. They must never be in GitHub, a chat or a screenshot.
 | `STAFF_PASSWORD` | 10 or more characters. Opens every staff account |
 | `PATIENT_PASSWORD` | 10 or more characters. That patient signs in with their number and this |
 
+These three are optional, for **Continue with Google**:
+
+| Name | Value |
+| --- | --- |
+| `GOOGLE_CLIENT_ID` | From Google, see below |
+| `GOOGLE_CLIENT_SECRET` | From Google, see below |
+| `STAFF_GOOGLE` | Which address opens which staff account: `vasiharan:name@gmail.com, reception:name@gmail.com` |
+
+To get the first two, open [Google Auth Platform](https://console.cloud.google.com/auth/overview), make a
+project, and set the audience to **External**. Press **Publish app** under **Audience**. Under **Clients**, create
+a **Web application** with this redirect address: `https://<your address>/api/auth/google/done`. The Android app
+uses the same client. Any other Google account becomes a patient. The app keeps the person's name and
+Google's number for them, not their email address.
+
 Choose **Save and deploy**. To change a password later, change it here. Everyone with the old one
 is signed out.
 

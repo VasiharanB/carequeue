@@ -75,7 +75,7 @@ try {
   await snap(phone, 'p09-checking')
   step('patient asks for 11:30 and keeps the old place')
 
-  await follow(desk, 'Requests (1)')
+  await follow(desk, /^Requests 1/)
   await see(desk, 'Free, and held for this patient')
   await snap(desk, 's03-request')
   await press(desk, 'Confirm')
@@ -100,7 +100,7 @@ try {
   await press(phone, 'Ask for help')
   await see(phone, 'Reception is looking at your day')
   await snap(phone, 'p11-help')
-  await follow(desk, 'Requests (1)')
+  await follow(desk, /^Requests 1/)
   await desk.getByLabel(/^Test/).selectOption({ index: 1 })
   await desk.getByLabel('Time the lab agreed to').fill('10:10')
   await snap(desk, 's04-help')

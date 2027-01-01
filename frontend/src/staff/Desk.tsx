@@ -21,10 +21,10 @@ function Expected({ doctorId, phone, find }: { doctorId: number; phone: string; 
       <h3 className="pb-2 font-semibold">{data.doctor.name}, Room {data.doctor.room}{phone && <> <Phone number={phone} /></>}</h3>
       <Problem code={error} />
       {list.map((v) => (
-        <div key={v.visit_id} className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-line py-3.5">
-          <span className="w-12 text-2xl font-semibold tabular-nums">{v.token}</span>
-          <div className="flex-[1_1_180px]"><strong>{v.name}</strong><p className="text-sm text-muted">Booked {clockTime(v.slot)}{v.phone && <>. <Phone number={v.phone} /></>}</p></div>
-          <Button size="desk" disabled={busy} aria-label={`Check in token ${v.token}`} onClick={() => checkIn(v.visit_id)}>Check in</Button>
+        <div key={v.visit_id} className="flex items-center gap-4 border-t border-line py-3.5">
+          <span className="w-8 flex-none text-2xl font-semibold tabular-nums">{v.token}</span>
+          <div className="min-w-0 flex-1"><strong>{v.name}</strong><p className="text-sm text-muted">Booked {clockTime(v.slot)}{v.phone && <>. <Phone number={v.phone} /></>}</p></div>
+          <Button size="desk" className="fit flex-none max-sm:!px-4" disabled={busy} aria-label={`Check in token ${v.token}`} onClick={() => checkIn(v.visit_id)}>Check in</Button>
         </div>
       ))}
     </div>

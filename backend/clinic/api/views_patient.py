@@ -4,7 +4,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .. import clock
-from ..models import Appointment, Feedback, HelpRequest, RescheduleRequest, TimeConstraint, VisitCommitment
+from ..models import Appointment, AuditLog, Feedback, HelpRequest, RescheduleRequest, TimeConstraint, VisitCommitment
 from ..services import booking, coordinate, queue, recovery
 from ..services.common import audit, publish
 from ..services.errors import RuleError
@@ -177,6 +177,26 @@ class Help(PatientView):
             if made:
                 audit(request.user, "help_requested", visit.doctor, visit.token)
                 publish(visit.doctor)
+        return self.reply(pk)
+
+
+class LateInput(serializers.Serializer):
+    minutes = serializers.ChoiceField([10, 20, 30])
+
+
+class Late(PatientView):
+    """"I am running late". It tells the doctor and the desk. The place and the time do not change."""
+
+    def post(self, request, pk):
+        visit = self.visit(pk)
+        minutes = self.input(LateInput)["minutes"]
+        if visit.status != "booked" or visit.date != clock.today():
+            raise RuleError("visit_not_movable")
+        told = AuditLog.objects.filter(action="patient_late", doctor=visit.doctor, token=visit.token, detail__date=str(visit.date))
+        if told.count() >= 3:
+            raise RuleError("told_already")
+        audit(request.user, "patient_late", visit.doctor, visit.token, minutes=minutes, date=str(visit.date))
+        publish(visit.doctor)
         return self.reply(pk)
 
 

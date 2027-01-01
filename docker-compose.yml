@@ -28,6 +28,9 @@ services:
       FIRST_PATIENT: ${FIRST_PATIENT:-}
       STAFF_PASSWORD: ${STAFF_PASSWORD:-}
       PATIENT_PASSWORD: ${PATIENT_PASSWORD:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      STAFF_GOOGLE: ${STAFF_GOOGLE:-}
       # Fine on your own computer. Set a real key in .env anywhere else.
       SECRET_KEY: ${SECRET_KEY:-local-demo-only-key-please-change-0123456789}
       ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1}

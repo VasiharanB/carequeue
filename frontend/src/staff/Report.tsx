@@ -26,10 +26,10 @@ export function Report() {
     <>
       <Panel title="Announced delay by doctor">
         {data.doctors.map((d) => (
-          <div key={d.doctor} className="flex items-center gap-3">
-            <span className="w-20 flex-none">{d.doctor}</span>
-            <div className="h-7 flex-1" aria-hidden="true">
-              {d.delay_minutes > 0 && <div className="h-7 rounded-md bg-brand" style={{ width: `${(d.delay_minutes / worst) * 100}%` }} />}
+          <div key={d.doctor} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="w-full sm:w-52">{d.doctor}</span>
+            <div className="h-5 flex-1" aria-hidden="true">
+              {d.delay_minutes > 0 && <div className="h-5 rounded-md bg-brand" style={{ width: `${(d.delay_minutes / worst) * 100}%` }} />}
             </div>
             <strong className="w-20 flex-none text-right">{d.delay_minutes ? `${d.delay_minutes} min` : 'None'}</strong>
           </div>
@@ -37,10 +37,10 @@ export function Report() {
       </Panel>
       <Panel title="By doctor">
         <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Numbers by doctor">
-          <table className="w-full text-left">
-            <thead><tr className="text-sm text-muted">{['Doctor', 'Seen', 'Waiting', 'Missed call', 'Typical wait'].map((h) => <th key={h} scope="col" className="py-2 pr-2 align-bottom last:pr-0 sm:pr-4">{h}</th>)}</tr></thead>
+          <table className="w-full text-left max-sm:text-sm">
+            <thead><tr className="text-sm text-muted">{['Doctor', 'Seen', 'Waiting', 'Missed', 'Usual wait'].map((h) => <th key={h} scope="col" className="py-2 pr-2 align-bottom last:pr-0 sm:pr-4">{h}</th>)}</tr></thead>
             <tbody>{data.doctors.map((d) => (
-              <tr key={d.doctor} className="border-t border-line"><th scope="row" className="py-3 pr-2 whitespace-nowrap sm:pr-4">{d.doctor}</th>
+              <tr key={d.doctor} className="border-t border-line"><th scope="row" className="py-3 pr-2 sm:pr-4 sm:whitespace-nowrap">{d.doctor}</th>
                 <td>{d.seen}</td><td>{d.waiting}</td><td>{d.missed}</td><td>{d.median_wait === null ? 'None yet' : `${d.median_wait} min`}</td></tr>
             ))}</tbody>
           </table>

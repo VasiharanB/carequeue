@@ -21,7 +21,7 @@ export default function Demo() {
       <header className="flex items-center gap-4 border-b border-line bg-white px-6 py-3">
         <h1 className="flex flex-1 items-center gap-3 !text-xl"><Logo />CareQueue demo</h1>
         <span role="status">{error ? 'That did not work. Try again.' : (now ?? config?.now) && `Clinic time ${clockTime((now ?? config?.now)!)}`}</span>
-        <a href="/" target="_blank" rel="noreferrer" className="flex min-h-12 items-center px-2 font-semibold text-brand underline-offset-4 hover:underline">Patient website</a>
+        <a href="/" target="_blank" rel="noreferrer" className="flex min-h-12 items-center px-2 font-semibold text-brand hover:text-brand-dark">Patient website</a>
         <Button size="desk" look="secondary" disabled={busy} onClick={() => send('forward')}>10 minutes later</Button>
         <Button size="desk" look="secondary" disabled={busy} onClick={() => send('reset')}>Start the story again</Button>
       </header>

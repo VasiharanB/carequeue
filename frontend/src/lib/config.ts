@@ -7,6 +7,8 @@ export interface Config {
   public: boolean
   /** One lasting clinic on the real clock. Most of its patients are assumed. */
   live: boolean
+  /** Sign-in with Google is set up on this server. */
+  google: boolean
   now: string
   checkin_code?: string
   hospital?: { name: string; name_ta: string }

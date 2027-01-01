@@ -19,7 +19,7 @@ from ..models import AccessToken, DelayEvent, DemoClock, Doctor, Patient, QueueE
 from ..people import phone_key
 from ..services import booking, demo_space
 from ..services.errors import RuleError
-from . import auth, present
+from . import auth, present, views_google
 
 
 MOST_TRIES = 10
@@ -47,7 +47,8 @@ class Config(APIView):
 
     def get(self, request):
         hospital = demo_space.hospital(request)
-        data = {"demo": settings.DEMO_MODE, "public": settings.PUBLIC_DEMO, "live": settings.LIVE_CLINIC, "now": clock.now()}
+        data = {"demo": settings.DEMO_MODE, "public": settings.PUBLIC_DEMO, "live": settings.LIVE_CLINIC,
+                "google": views_google.ready(), "now": clock.now()}
         if hospital:
             data["hospital"] = {"name": hospital.name, "name_ta": hospital.name_ta}
             if settings.DEMO_MODE:

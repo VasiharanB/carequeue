@@ -40,6 +40,15 @@
                 <data android:host="carequeue-7bqh.onrender.com" />
                 <data android:path="/checkin" />
             </intent-filter>
+
+            <!-- Google sign-in happens in the phone's browser and comes back here with a code that works once.
+                 Only the page that started can use it. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="io.github.vasiharanb.carequeue" android:host="signin" />
+            </intent-filter>
         </activity>
     </application>
 </manifest>

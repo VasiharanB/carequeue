@@ -1,9 +1,11 @@
 from django.urls import path, re_path
 
 from . import views_ai as ai
+from . import views_google as google
 from . import views_patient as patient
 from . import views_shared as shared
 from . import views_staff as staff
+from .views_alerts import Alerts
 
 urlpatterns = [
     path("health", shared.Health.as_view()),
@@ -12,6 +14,10 @@ urlpatterns = [
     path("auth/login", shared.Login.as_view()),
     path("auth/register", shared.Register.as_view()),
     path("auth/logout", shared.Logout.as_view()),
+    path("auth/google", google.Finish.as_view()),
+    path("auth/google/start", google.Start.as_view()),
+    path("auth/google/done", google.Done.as_view()),
+    path("alerts", Alerts.as_view()),
     path("me", shared.Me.as_view()),
     path("doctors", shared.Doctors.as_view()),
     path("doctors/<int:doctor_id>/slots", shared.Slots.as_view()),
@@ -27,6 +33,7 @@ urlpatterns = [
     path("my/visits/<int:pk>/move/answer", patient.MoveAnswer.as_view()),
     path("my/visits/<int:pk>/help", patient.Help.as_view()),
     path("my/visits/<int:pk>/help/answer", patient.HelpAnswer.as_view()),
+    path("my/visits/<int:pk>/late", patient.Late.as_view()),
     path("my/visits/<int:pk>/read", patient.ReadNotifications.as_view()),
     path("my/visits/<int:pk>/feedback", patient.GiveFeedback.as_view()),
     path("my/visits/<int:pk>/recovery/explain", ai.ExplainRecovery.as_view()),

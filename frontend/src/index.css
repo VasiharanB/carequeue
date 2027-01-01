@@ -101,6 +101,11 @@ select.field {
   @media (forced-colors: active) { appearance: auto; }
 }
 
+/* On a phone, staff buttons fill their row, so their edges line up with the card. */
+@media (max-width: 639px) {
+  .staff-page .btn:not(.fit) { flex-grow: 1; align-self: stretch; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }

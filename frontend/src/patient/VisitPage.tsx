@@ -1,7 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams } from 'react-router'
-import { speak, usePrefs } from '../lib/prefs'
 import { useAction, useLoad, useSession } from '../lib/session'
 import { clockRange, clockTime } from '../lib/time'
 import type { Notice, Visit } from '../lib/types'
@@ -341,7 +340,26 @@ function Booked(props: Props) {
       {openMove && <MoveStatus {...props} />}
       {visit.help && <HelpStatus {...props} />}
       <YourDay visit={visit} />
+      {visit.is_today && <RunningLate act={act} busy={busy} doctor={doctor} />}
     </Screen>
+  )
+}
+
+/** A patient's delay. The doctor and the front desk get an alert. */
+function RunningLate({ act, busy, doctor }: Pick<Props, 'act' | 'busy'> & { doctor: string }) {
+  const { t } = useTranslation()
+  const [told, setTold] = useState<number | null>(null)
+  return (
+    <Card>
+      <h2>{t('runLate.title')}</h2>
+      <p className="text-muted">{t('runLate.text', { doctor })}</p>
+      <div className="grid grid-cols-3 gap-2 sm:max-w-[420px]">
+        {[10, 20, 30].map((n) => (
+          <Button key={n} look="secondary" size="desk" className="!px-2" disabled={busy} onClick={() => act('late', { minutes: n }).then((ok) => ok && setTold(n))}>{t('runLate.minutes', { n })}</Button>
+        ))}
+      </div>
+      {told && <p role="status" className="font-semibold text-good">{t('runLate.told', { doctor, n: told })}</p>}
+    </Card>
   )
 }
 
@@ -365,33 +383,6 @@ function Missed({ visit, act, busy, error }: Props) {
   )
 }
 
-/** Sound and vibration for each alert that arrives while the page is open. */
-function useAlerts(visit: Visit | null) {
-  const { t, i18n } = useTranslation()
-  const prefs = usePrefs()
-  const last = useRef<number | null>(null)
-  useEffect(() => {
-    const newest = visit?.notifications[0]
-    if (!visit) return
-    const seen = last.current
-    last.current = newest?.id ?? 0
-    if (seen === null || !newest || newest.id <= seen) return
-    if (prefs.vibrate) navigator.vibrate?.(newest.kind === 'called' ? [400, 150, 400, 150, 400] : [250, 100, 250])
-    if (!prefs.voice) return
-    const p = newest.params as Record<string, string>
-    const at = p.date ? when(p.date, p.slot) : ''
-    const words: Record<string, string> = {
-      delay: i18n.language === 'ta' ? p.message_ta : p.message_en,
-      called: `${t('now.title')}. ${t('now.go', { room: visit.doctor.room })}`,
-      come_back: t('turn.comeBackText', { room: visit.doctor.room }),
-      move_confirmed: t('move.confirmed', { when: at }), move_declined: t('move.declined', { when: at }),
-      move_offered: t('move.offer', { when: at }), urgent_first: t('turn.urgent'), missed: t('missed.title'),
-      test_first_offer: t('help.offerText'), test_first_no: t('help.refusedText'), delay_cleared: t('delay.cleared'),
-    }
-    if (words[newest.kind]) speak(words[newest.kind], i18n.language)
-  }, [visit, prefs, t, i18n.language])
-}
-
 export function VisitPage() {
   const { t } = useTranslation()
   const { id } = useParams()
@@ -399,7 +390,6 @@ export function VisitPage() {
   const go = useNavigate()
   const { data: visit, error: loadError, reload, replace } = useLoad<Visit>(`my/visits/${id}`)
   const { busy, error, run } = useAction()
-  useAlerts(visit)
   if (!visit) return <Screen title={t('turn.bar')}>{loadError ? <ErrorNote code={loadError} /> : <p>{t('loading')}</p>}</Screen>
 
   const act: Act = async (path, body = {}) => {

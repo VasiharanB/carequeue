@@ -12,7 +12,9 @@ person and for the whole site. What is sent did not change: no names, numbers or
 screenshots below show the practice clinic that the AI tests use.
 
 At 2:14 PM that day the delay draft worked with real Gemini on the live link, twice: 4.6 seconds on the first
-call after a start, then 0.6 seconds. The other five helpers have not been tried with a real key yet.
+call after a start, then 0.6 seconds. Later the
+same day the developer tried several helpers on the live link by hand and found them working. Which ones was not
+recorded, so the table below keeps its results from the first test.
 
 ## 1. Scope and status
 

@@ -1,6 +1,6 @@
 # The Android app
 
-The app is the CareQueue website packed for Android with [Capacitor](https://capacitorjs.com). The pages are inside the app, and it talks to the live server at the address in `frontend/.env.app`. Patients and staff use the same app. The staff area is at the bottom of the Home page.
+The app is the CareQueue website packed for Android with [Capacitor](https://capacitorjs.com). The pages are inside the app, and it talks to the live server at the address in `frontend/.env.app`. Patients and staff use the same app. It opens on the sign-in page, with a choice between patient and staff, and next time on the side you signed in to.
 
 ## What is different from the website
 
@@ -13,7 +13,9 @@ The app is the CareQueue website packed for Android with [Capacitor](https://cap
 | QR code at the door | Opens the website | Can open check-in in the app, once Android has verified the link |
 | Server asleep | The page loads slowly | The app opens at once and says it is connecting |
 
-The app shows alerts while it is open. It does not send push notifications when it is closed.
+The app shows phone notifications while it is open or still running behind other apps, once you turn them on under **Alerts**. It can't show them after Android has closed it. That would need a push service such as Firebase.
+
+Google sign-in opens in the phone's own browser, because Google does not allow it inside an app's pages. It comes back through the link `io.github.vasiharanb.carequeue://signin`, with a code that works once and only for the page that asked.
 
 ## Install the APK
 

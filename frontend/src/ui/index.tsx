@@ -13,9 +13,9 @@ export const Logo = ({ size = 36 }: { size?: number }) => (
 
 const base = 'inline-flex items-center justify-center rounded-control text-center font-semibold leading-tight disabled:cursor-not-allowed'
 const looks = {
-  primary: 'look-primary bg-brand text-white hover:bg-brand-dark disabled:bg-neutral-soft disabled:text-muted',
-  secondary: 'border-[1.5px] border-control bg-white text-ink hover:bg-neutral-soft disabled:text-muted',
-  quiet: 'text-brand underline-offset-4 hover:underline disabled:text-muted',
+  primary: 'btn look-primary bg-brand text-white hover:bg-brand-dark disabled:bg-neutral-soft disabled:text-muted',
+  secondary: 'btn border-[1.5px] border-control bg-white text-ink hover:bg-neutral-soft disabled:text-muted',
+  quiet: 'text-brand hover:text-brand-dark disabled:text-muted',
 }
 const sizes = { phone: 'min-h-[54px] px-6 py-3', desk: 'min-h-[46px] px-5 py-2' }
 type Look = { look?: keyof typeof looks; size?: keyof typeof sizes }
@@ -24,14 +24,14 @@ export const Button = ({ look = 'primary', size = 'phone', className = '', ...re
   Look & ButtonHTMLAttributes<HTMLButtonElement>) => (
   <button type="button" className={`${base} ${looks[look]} ${sizes[size]} ${className}`} {...rest} />
 )
-export const LinkButton = ({ look = 'primary', size = 'phone', className = '', to, children }:
-  Look & { to: string; className?: string; children: ReactNode }) => (
-  <Link to={to} className={`${base} ${looks[look]} ${sizes[size]} ${className}`}>{children}</Link>
+export const LinkButton = ({ look = 'primary', size = 'phone', className = '', to, state, children }:
+  Look & { to: string; state?: unknown; className?: string; children: ReactNode }) => (
+  <Link to={to} state={state} className={`${base} ${looks[look]} ${sizes[size]} ${className}`}>{children}</Link>
 )
 
 /** A text link with an arrow, for "see all" */
 export const MoreLink = ({ to, children }: { to: string; children: ReactNode }) => (
-  <Link to={to} className="inline-flex min-h-11 items-center gap-2 self-start font-semibold text-brand underline-offset-4 hover:underline">{children}<Icon name="arrow" size={19} /></Link>
+  <Link to={to} className="inline-flex min-h-11 items-center gap-2 self-start font-semibold text-brand hover:text-brand-dark">{children}<Icon name="arrow" size={19} /></Link>
 )
 
 export const Card = ({ children, className = '' }: { children: ReactNode; className?: string }) => (
