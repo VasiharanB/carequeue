@@ -11,6 +11,9 @@ demo. Gemini now switches on as soon as the server has a key, and there are dail
 person and for the whole site. What is sent did not change: no names, numbers or visit details. The
 screenshots below show the practice clinic that the AI tests use.
 
+At 2:14 PM that day the delay draft worked with real Gemini on the live link, twice: 4.6 seconds on the first
+call after a start, then 0.6 seconds. The other five helpers have not been tried with a real key yet.
+
 ## 1. Scope and status
 
 - **Starting point:** `carequeue-new-look.zip`, 88 files, SHA-256
@@ -147,7 +150,7 @@ which is one setting away. These pages were read as stored copies, not live, so 
 | AI run, AI off | `EXPECT=local node e2e/ai.mjs` | Passed |
 | Wrong key against Google | one draft request | Refused as `not_configured`, standard wording shown |
 | Stand-in stopped, in place of an outage | `python manage.py ai_check` | Refused as `provider_error`, standard wording kept |
-| Live reply with a real key | `python manage.py ai_check` | **Not run: no key** |
+| Live reply with a real key | `python manage.py ai_check` | Not run at the time. On 1 January 2027 two delay drafts worked on the live link |
 
 **Covered:** each switch off, quota, timeout, blocked and broken replies, invented or dropped
 statements, wrong people and hospitals, limits, change while waiting, no estimate, no free times,

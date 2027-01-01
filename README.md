@@ -168,8 +168,8 @@ patients, larger text, and messages read aloud where the phone has a voice.
 - Alerts reach the phone only while the app is open. There is no SMS or push.
 - The Tamil wording has not been checked by a Tamil speaker.
 - The staff app is in English only.
-- The Gemini code has not been run with a real key yet. It was tested with a fake
-  provider and with the practice stand-in.
+- Of the six AI helpers, only the delay draft has been used with real Gemini, on the live link. The others
+  were tested with a fake provider and with the practice stand-in.
 - The Android app installs and starts on a simulated Android 14 phone. Its pages, Back button, voice and
   read-aloud have not been checked on a phone.
 - Voice input in the browser has not been tried on real phones.
